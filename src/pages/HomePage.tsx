@@ -25,7 +25,7 @@ export function HomePage() {
         <section className="relative h-[92vh] min-h-[650px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <img
-              src="https://image.qwenlm.ai/generated-images/925023d5-7755-4596-9094-8fcf93f81fe9/_result.png"
+              src="/images/hero.jfif"
               alt="Needle Collection — Men's Ethnic Wear"
               className="w-full h-full object-cover object-top"
             />
@@ -69,7 +69,7 @@ export function HomePage() {
             {/* Kurtas & Shalwar Kameez — Large */}
             <Link to="/collections/men?sub=Kurta" className="group relative overflow-hidden block md:col-span-7 aspect-[4/5] md:aspect-auto">
               <img
-                src="https://image.qwenlm.ai/generated-images/bd78c216-4a27-46e3-8267-b80e509e5a0d/_result.png"
+                src="/images/img-kurta.jfif"
                 alt="Kurtas & Shalwar Kameez"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -87,7 +87,7 @@ export function HomePage() {
             <div className="md:col-span-5 grid grid-cols-2 md:grid-cols-1 gap-4 lg:gap-6">
               <Link to="/collections/men?sub=Waistcoats" className="group relative overflow-hidden block aspect-[4/3] md:aspect-auto md:flex-1">
                 <img
-                  src="https://images.unsplash.com/photo-1570382667048-23b581951c33?w=800&h=600&fit=crop"
+                  src="/images/img-waistcoat.jfif"
                   alt="Tailored Waistcoats"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
@@ -99,7 +99,7 @@ export function HomePage() {
               </Link>
               <Link to="/collections/men?sub=Sherwani" className="group relative overflow-hidden block aspect-[4/3] md:aspect-auto md:flex-1">
                 <img
-                  src="https://images.unsplash.com/photo-1617137968427-85924c800a22?w=800&h=600&fit=crop"
+                  src="/images/img-sherwani.jfif"
                   alt="Sherwani & Groomswear"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
@@ -180,9 +180,9 @@ export function HomePage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
-            { title: 'Classic Kurta', desc: 'Premium cotton, everyday elegance', img: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=600&h=800&fit=crop', link: '/collections/men?sub=Kurta' },
-            { title: 'Shalwar Kameez', desc: 'Wash & wear, wrinkle-resistant', img: 'https://images.unsplash.com/photo-1558171813-4c088753af8f?w=600&h=800&fit=crop', link: '/collections/men?sub=Shalwar%20Kameez' },
-            { title: 'Waistcoats', desc: 'Layered sophistication', img: 'https://images.unsplash.com/photo-1570382667048-23b581951c33?w=600&h=800&fit=crop', link: '/collections/men?sub=Waistcoats' },
+            { title: 'Classic Kurta', desc: 'Premium cotton, everyday elegance', img: '/images/ess-kurta.jfif', link: '/collections/men?sub=Kurta' },
+            { title: 'Shalwar Kameez', desc: 'Wash & wear, wrinkle-resistant', img: '/images/ess-qameez.jfif', link: '/collections/men?sub=Shalwar%20Kameez' },
+            { title: 'Waistcoats', desc: 'Layered sophistication', img: '/images/ess-waistcoats.jfif', link: '/collections/men?sub=Waistcoats' },
           ].map((item, i) => (
             <Link key={i} to={item.link} className="group">
               <div className="aspect-[3/4] overflow-hidden bg-parchment mb-4">

@@ -68,20 +68,33 @@ export function CollectionPage() {
     setArr(arr.includes(val) ? arr.filter(v => v !== val) : [...arr, val]);
   };
 
-  const categoryTitle = urlSub
-    ? urlSub
+  const activeSub = urlSub || (selectedSubcategories.length === 1 ? selectedSubcategories[0] : '');
+
+  const categoryTitle = activeSub
+    ? activeSub
     : category === 'new'
     ? 'New Arrivals'
     : category === 'sale'
     ? 'Sale'
     : 'Menswear Collection';
 
+  const heroImage = useMemo(() => {
+    const subLower = activeSub.toLowerCase();
+    if (subLower.includes('kurta')) return '/images/hero-kurta.jfif';
+    if (subLower.includes('shalwar') || subLower.includes('kameez') || subLower.includes('qameez') || subLower.includes('unstitched')) {
+      return '/images/hero-shalwarqameez.jfif';
+    }
+    if (subLower.includes('waistcoat')) return '/images/hero-waistcoat.jfif';
+    if (subLower.includes('sherwani') || subLower.includes('formal')) return '/images/hero-sherwani.jfif';
+    return '/images/hero.jfif';
+  }, [activeSub]);
+
   return (
     <div className="pt-24 lg:pt-32">
       {/* Banner */}
       <div className="relative h-64 lg:h-80 overflow-hidden mb-12">
         <img
-          src="https://image.qwenlm.ai/generated-images/bd78c216-4a27-46e3-8267-b80e509e5a0d/_result.png"
+          src={heroImage}
           alt={categoryTitle}
           className="w-full h-full object-cover"
         />
