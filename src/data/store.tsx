@@ -40,8 +40,8 @@ export interface Order {
   shipping: number;
   total: number;
   status: 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentStatus: 'unpaid' | 'paid' | 'refunded';
-  paymentMethod: 'cod' | 'jazzcash' | 'easypaisa' | 'card' | 'bank_transfer';
+  paymentStatus: 'unpaid' | 'pending_verification' | 'approved' | 'paid' | 'rejected' | 'refunded';
+  paymentMethod: 'cod' | 'bank_transfer' | 'jazzcash' | 'easypaisa' | 'card';
   shippingAddress: {
     name: string;
     phone: string;
@@ -52,6 +52,7 @@ export interface Order {
     landmark?: string;
   };
   notes?: string;
+  paymentScreenshot?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -120,6 +121,14 @@ export interface ContactInfo {
   pageSubtitle: string;
 }
 
+export interface BankDetails {
+  bankName: string;
+  accountTitle: string;
+  accountNumber: string;
+  iban: string;
+  instructions: string;
+}
+
 export interface ContactInquiry {
   id: string;
   topic: string;
@@ -162,6 +171,58 @@ export interface SiteContent {
   faqs: FaqItem[];
   contactInfo: ContactInfo;
   categories: StoreCategory[];
+  bankDetails: BankDetails;
+}
+
+export function formatPaymentMethod(method: string): string {
+  if (method === 'cod') return 'Cash on Delivery';
+  if (method === 'bank_transfer') return 'Bank Transfer';
+  return method.replace(/_/g, ' ');
+}
+
+export function getPaymentStatusMeta(paymentStatus: Order['paymentStatus']): {
+  label: string;
+  badgeClass: string;
+  textClass: string;
+} {
+  switch (paymentStatus) {
+    case 'pending_verification':
+      return {
+        label: 'Pending Payment',
+        badgeClass: 'bg-brass/15 text-brass border border-brass/30',
+        textClass: 'text-brass',
+      };
+    case 'approved':
+      return {
+        label: 'Payment Approved',
+        badgeClass: 'bg-sage/15 text-sage border border-sage/30',
+        textClass: 'text-sage',
+      };
+    case 'paid':
+      return {
+        label: 'Paid',
+        badgeClass: 'bg-sage/15 text-sage border border-sage/30',
+        textClass: 'text-sage',
+      };
+    case 'rejected':
+      return {
+        label: 'Payment Rejected',
+        badgeClass: 'bg-oxblood/15 text-oxblood border border-oxblood/30',
+        textClass: 'text-oxblood',
+      };
+    case 'refunded':
+      return {
+        label: 'Refunded',
+        badgeClass: 'bg-stone/15 text-stone border border-stone/30',
+        textClass: 'text-stone',
+      };
+    default:
+      return {
+        label: 'Unpaid (COD)',
+        badgeClass: 'bg-stone/10 text-stone border border-hairline',
+        textClass: 'text-brass',
+      };
+  }
 }
 
 // Initial seed data (empty so only real database products/orders/customers are used)
@@ -223,7 +284,7 @@ const initialSiteContent: SiteContent = {
       category: 'Orders & Payments',
       question: 'Which digital and bank payment methods do you accept?',
       answer:
-        'In addition to Cash on Delivery, you can pay at checkout using JazzCash, Easypaisa, Visa/Mastercard debit or credit cards, and direct bank transfer.',
+        'We accept Cash on Delivery nationwide and Direct Bank Transfer. When choosing Bank Transfer at checkout, transfer your total bill amount to our official bank account and upload a screenshot of your transfer receipt for quick verification.',
     },
     {
       id: 'faq-3',
@@ -318,6 +379,14 @@ const initialSiteContent: SiteContent = {
     pageTitle: 'Contact Us',
     pageSubtitle:
       'Speak directly with our tailoring advisors and customer care team for sizing advice, order updates, or bespoke wedding consultations.',
+  },
+  bankDetails: {
+    bankName: 'Meezan Bank',
+    accountTitle: 'Needle Collection',
+    accountNumber: '0281-0108492014',
+    iban: 'PK42MEZN0002810108492014',
+    instructions:
+      'Transfer the exact total bill amount to the bank account above, then attach a clear screenshot of your transaction confirmation receipt below.',
   },
   categories: [
     {
@@ -433,6 +502,10 @@ function normalizeSiteContent(raw?: Partial<SiteContent> | null): SiteContent {
       ...(raw?.contactInfo && typeof raw.contactInfo === 'object' ? raw.contactInfo : {}),
     },
     categories: Array.isArray(raw?.categories) ? raw.categories : initialSiteContent.categories,
+    bankDetails: {
+      ...initialSiteContent.bankDetails,
+      ...(raw?.bankDetails && typeof raw.bankDetails === 'object' ? raw.bankDetails : {}),
+    },
   };
 }
 
@@ -442,7 +515,7 @@ const LOCAL_CREDS_KEY = 'nc_admin_creds';
 const PRODUCTS_CACHE_KEY = 'nc_products_cache_v3';
 const ORDERS_CACHE_KEY = 'nc_orders_cache_v3';
 const CUSTOMERS_CACHE_KEY = 'nc_customers_cache_v3';
-const CONTENT_CACHE_KEY = 'nc_content_cache_v3';
+const CONTENT_CACHE_KEY = 'nc_content_cache_v4';
 const CART_STORAGE_KEY = 'nc_cart';
 const WISHLIST_STORAGE_KEY = 'nc_wishlist';
 
@@ -468,7 +541,7 @@ interface StoreContextType {
   clearCart: () => void;
   toggleWishlist: (productId: string) => void;
   addOrder: (order: Order) => Promise<Order>;
-  updateOrderStatus: (orderId: string, status: Order['status'], paymentStatus?: Order['paymentStatus']) => Promise<void>;
+  updateOrderStatus: (orderId: string, status?: Order['status'], paymentStatus?: Order['paymentStatus']) => Promise<void>;
   addProduct: (product: Omit<Product, 'id'> & { id?: string }) => Promise<Product>;
   updateProduct: (id: string, updates: Partial<Product>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
@@ -793,9 +866,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           paymentMethod: order.paymentMethod,
           shippingAddress: order.shippingAddress,
           notes: order.notes,
+          paymentScreenshot: order.paymentScreenshot,
         }),
       });
       const { isJson, data } = await safeParseJsonResponse(res);
+      if (!res.ok) {
+        if (isJson && data?.error) {
+          throw new Error(data.error);
+        }
+      }
       if (res.ok && isJson && data?.order) {
         setOrders(prev => [data.order, ...prev]);
         if (data.customer) {
@@ -810,17 +889,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return data.order;
       }
     } catch (err) {
+      if (err instanceof Error && err.message && !err.message.toLowerCase().includes('fetch')) {
+        throw err;
+      }
       console.warn('Order API fallback to local state:', err);
     }
     setOrders(prev => [order, ...prev]);
     return order;
   }, [refreshData]);
 
-  const updateOrderStatus = useCallback(async (orderId: string, status: Order['status'], paymentStatus?: Order['paymentStatus']) => {
+  const updateOrderStatus = useCallback(async (orderId: string, status?: Order['status'], paymentStatus?: Order['paymentStatus']) => {
     setOrders(prev => prev.map(o => o.id === orderId ? {
       ...o,
-      status,
-      ...(paymentStatus ? { paymentStatus } : status === 'delivered' ? { paymentStatus: 'paid' } : {}),
+      ...(status ? { status } : {}),
+      ...(paymentStatus
+        ? { paymentStatus }
+        : status === 'delivered' && o.paymentStatus === 'unpaid'
+          ? { paymentStatus: 'paid' }
+          : {}),
       updatedAt: new Date().toISOString(),
     } : o));
 
@@ -921,7 +1007,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const todayOrders = orders.filter(o => o.createdAt.startsWith(today));
     const todaySales = todayOrders.reduce((sum, o) => sum + o.total, 0);
     const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'confirmed').length;
-    const totalRevenue = orders.filter(o => o.paymentStatus === 'paid').reduce((sum, o) => sum + o.total, 0);
+    const totalRevenue = orders
+      .filter(o => o.paymentStatus === 'paid' || o.paymentStatus === 'approved')
+      .reduce((sum, o) => sum + o.total, 0);
     return {
       todaySales,
       todayOrders: todayOrders.length,

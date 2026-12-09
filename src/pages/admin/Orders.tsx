@@ -1,35 +1,65 @@
 import { useState } from 'react';
-import { useStore, Order } from '../../data/store';
-import { Search, Filter, Eye, X, Phone, MessageCircle, Printer, ChevronDown } from 'lucide-react';
+import {
+  useStore,
+  Order,
+  formatPaymentMethod,
+  getPaymentStatusMeta,
+  getWhatsAppUrl,
+} from '../../data/store';
+import {
+  Search,
+  Eye,
+  X,
+  Phone,
+  MessageCircle,
+  Printer,
+  ChevronDown,
+  CheckCircle2,
+  XCircle,
+  ExternalLink,
+  Image as ImageIcon,
+} from 'lucide-react';
+
+const ORDER_STATUS_OPTIONS: { value: Order['status']; label: string }[] = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'packed', label: 'Packed' },
+  { value: 'shipped', label: 'Shipped' },
+  { value: 'delivered', label: 'Delivered' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
 
 export function AdminOrders() {
   const { orders, updateOrderStatus } = useStore();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterPayment, setFilterPayment] = useState<string>('all');
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  const selectedOrder = selectedOrderId
+    ? orders.find(o => o.id === selectedOrderId) || null
+    : null;
 
   const filtered = orders.filter(o => {
-    if (search && !o.orderNumber.toLowerCase().includes(search.toLowerCase()) && !o.customer.name.toLowerCase().includes(search.toLowerCase())) return false;
+    if (
+      search &&
+      !o.orderNumber.toLowerCase().includes(search.toLowerCase()) &&
+      !o.customer.name.toLowerCase().includes(search.toLowerCase())
+    ) {
+      return false;
+    }
     if (filterStatus !== 'all' && o.status !== filterStatus) return false;
     if (filterPayment !== 'all' && o.paymentStatus !== filterPayment) return false;
     return true;
   });
 
   const statusColors: Record<string, string> = {
-    pending: 'bg-brass/10 text-brass',
-    confirmed: 'bg-sage/10 text-sage',
-    packed: 'bg-oxblood/10 text-oxblood',
-    shipped: 'bg-blue-50 text-blue-700',
-    delivered: 'bg-sage/10 text-sage',
-    cancelled: 'bg-terracotta/10 text-terracotta',
-  };
-
-  const nextStatus: Record<string, Order['status']> = {
-    pending: 'confirmed',
-    confirmed: 'packed',
-    packed: 'shipped',
-    shipped: 'delivered',
+    pending: 'bg-brass/15 text-brass border-brass/30',
+    confirmed: 'bg-sage/15 text-sage border-sage/30',
+    packed: 'bg-oxblood/10 text-oxblood border-oxblood/25',
+    shipped: 'bg-blue-50 text-blue-700 border-blue-200',
+    delivered: 'bg-sage/15 text-sage border-sage/30',
+    cancelled: 'bg-terracotta/15 text-terracotta border-terracotta/30',
   };
 
   return (
@@ -64,8 +94,11 @@ export function AdminOrders() {
         </select>
         <select value={filterPayment} onChange={e => setFilterPayment(e.target.value)} className="border border-hairline px-4 py-2.5 text-sm outline-none bg-transparent">
           <option value="all">All Payments</option>
-          <option value="unpaid">Unpaid</option>
+          <option value="pending_verification">Pending Payment</option>
+          <option value="approved">Payment Approved</option>
           <option value="paid">Paid</option>
+          <option value="rejected">Payment Rejected</option>
+          <option value="unpaid">Unpaid (COD)</option>
           <option value="refunded">Refunded</option>
         </select>
       </div>
@@ -99,31 +132,70 @@ export function AdminOrders() {
                   {new Date(order.createdAt).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </td>
                 <td className="py-3 px-4">
-                  <p className="text-sm capitalize">{order.paymentMethod.replace('_', ' ')}</p>
-                  <span className={`text-[10px] uppercase tracking-wider ${order.paymentStatus === 'paid' ? 'text-sage' : 'text-brass'}`}>
-                    {order.paymentStatus}
-                  </span>
+                  <p className="text-sm">{formatPaymentMethod(order.paymentMethod)}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    {(() => {
+                      const meta = getPaymentStatusMeta(order.paymentStatus);
+                      return (
+                        <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 ${meta.badgeClass}`}>
+                          {meta.label}
+                        </span>
+                      );
+                    })()}
+                    {order.paymentScreenshot && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrderId(order.id)}
+                        className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-oxblood hover:underline"
+                        title="View payment screenshot"
+                      >
+                        <ImageIcon size={11} /> Proof
+                      </button>
+                    )}
+                  </div>
                 </td>
                 <td className="py-3 px-4 text-sm font-medium tabular-nums">Rs. {order.total.toLocaleString()}</td>
                 <td className="py-3 px-4">
-                  <span className={`text-[10px] uppercase tracking-wider px-2 py-1 ${statusColors[order.status]}`}>
-                    {order.status}
-                  </span>
+                  <div className="relative inline-block">
+                    <select
+                      aria-label={`Update status for order ${order.orderNumber}`}
+                      value={order.status}
+                      onChange={e => updateOrderStatus(order.id, e.target.value as Order['status'])}
+                      className={`appearance-none border text-[10px] uppercase tracking-wider font-medium pl-2.5 pr-7 py-1.5 cursor-pointer outline-none focus:ring-1 focus:ring-oxblood transition-colors ${statusColors[order.status] || 'bg-parchment text-ink border-hairline'}`}
+                    >
+                      {ORDER_STATUS_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value} className="bg-ivory text-ink">
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      size={12}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 opacity-75"
+                    />
+                  </div>
                 </td>
                 <td className="py-3 px-4">
-                  <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => setSelectedOrder(order)} className="p-1.5 hover:bg-parchment transition-colors" title="View">
-                      <Eye size={14} className="text-stone" />
-                    </button>
-                    {nextStatus[order.status] && (
+                  <div className="flex items-center justify-end gap-2">
+                    {order.paymentStatus === 'pending_verification' && (
                       <button
-                        onClick={() => updateOrderStatus(order.id, nextStatus[order.status])}
-                        className="p-1.5 hover:bg-sage/10 transition-colors text-[10px] uppercase tracking-wider text-sage font-medium px-2"
-                        title={`Mark as ${nextStatus[order.status]}`}
+                        type="button"
+                        onClick={() => setSelectedOrderId(order.id)}
+                        className="px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-medium bg-brass/15 text-brass border border-brass/30 hover:bg-brass/25 transition-colors"
                       >
-                        → {nextStatus[order.status]}
+                        Verify Proof
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrderId(order.id)}
+                      className="p-2 hover:bg-parchment transition-colors"
+                      title="View order details"
+                      aria-label={`View order ${order.orderNumber}`}
+                    >
+                      <Eye size={15} className="text-stone" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -136,14 +208,40 @@ export function AdminOrders() {
       {selectedOrder && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-ivory w-full max-w-2xl max-h-[90vh] overflow-auto">
-            <div className="p-6 border-b border-hairline flex items-center justify-between sticky top-0 bg-ivory z-10">
+            <div className="p-6 border-b border-hairline flex flex-wrap items-center justify-between gap-4 sticky top-0 bg-ivory z-10">
               <div>
                 <h2 className="text-lg font-medium">{selectedOrder.orderNumber}</h2>
                 <p className="text-xs text-stone">{new Date(selectedOrder.createdAt).toLocaleString()}</p>
               </div>
-              <button onClick={() => setSelectedOrder(null)} className="p-1 hover:bg-parchment transition-colors">
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <select
+                    aria-label="Order fulfillment status"
+                    value={selectedOrder.status}
+                    onChange={e => updateOrderStatus(selectedOrder.id, e.target.value as Order['status'])}
+                    className={`appearance-none border text-[11px] uppercase tracking-wider font-medium pl-3 pr-8 py-2 cursor-pointer outline-none focus:ring-1 focus:ring-oxblood ${statusColors[selectedOrder.status] || 'bg-parchment text-ink border-hairline'}`}
+                  >
+                    {ORDER_STATUS_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value} className="bg-ivory text-ink">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={13}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 opacity-75"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrderId(null)}
+                  className="p-1.5 hover:bg-parchment transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
             <div className="p-6 space-y-6">
               {/* Customer */}
@@ -204,6 +302,104 @@ export function AdminOrders() {
                 </div>
               </div>
 
+              {/* Payment & Verification */}
+              <div className="border border-hairline bg-parchment/40 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1">
+                      Payment Method & Verification
+                    </h3>
+                    <p className="text-sm font-medium text-ink">
+                      {formatPaymentMethod(selectedOrder.paymentMethod)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {(() => {
+                      const meta = getPaymentStatusMeta(selectedOrder.paymentStatus);
+                      return (
+                        <span className={`text-[10px] uppercase tracking-wider px-2.5 py-1 font-medium ${meta.badgeClass}`}>
+                          {meta.label}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {selectedOrder.paymentScreenshot ? (
+                  <div className="space-y-3 pt-2 border-t border-hairline">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-ink">Uploaded Payment Screenshot</p>
+                      <a
+                        href={selectedOrder.paymentScreenshot}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-oxblood hover:underline"
+                      >
+                        Open Full Image <ExternalLink size={11} />
+                      </a>
+                    </div>
+                    <a
+                      href={selectedOrder.paymentScreenshot}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block max-w-sm border border-hairline bg-ivory overflow-hidden"
+                    >
+                      <img
+                        src={selectedOrder.paymentScreenshot}
+                        alt={`Payment receipt for ${selectedOrder.orderNumber}`}
+                        className="w-full max-h-72 object-contain bg-ivory"
+                      />
+                    </a>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(selectedOrder.id, undefined, 'approved')}
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors ${
+                          selectedOrder.paymentStatus === 'approved'
+                            ? 'bg-sage text-ivory'
+                            : 'bg-sage/90 text-ivory hover:bg-sage'
+                        }`}
+                      >
+                        <CheckCircle2 size={14} />
+                        {selectedOrder.paymentStatus === 'approved' ? 'Payment Approved' : 'Approve Payment'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(selectedOrder.id, undefined, 'rejected')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-oxblood/40 text-oxblood hover:bg-oxblood/10 transition-colors"
+                      >
+                        <XCircle size={14} />
+                        {selectedOrder.paymentStatus === 'rejected' ? 'Rejected' : 'Reject Payment'}
+                      </button>
+                    </div>
+                  </div>
+                ) : selectedOrder.paymentMethod === 'bank_transfer' ? (
+                  <p className="text-xs text-stone pt-2 border-t border-hairline">
+                    No screenshot uploaded with this order.
+                  </p>
+                ) : null}
+
+                {selectedOrder.paymentMethod !== 'bank_transfer' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline">
+                    <span className="text-xs text-stone mr-1">Update payment:</span>
+                    {(['unpaid', 'paid', 'refunded'] as const).map(ps => (
+                      <button
+                        key={ps}
+                        type="button"
+                        onClick={() => updateOrderStatus(selectedOrder.id, undefined, ps)}
+                        className={`px-2.5 py-1 text-[10px] uppercase tracking-wider border transition-colors ${
+                          selectedOrder.paymentStatus === ps
+                            ? 'bg-oxblood text-ivory border-oxblood'
+                            : 'bg-ivory border-hairline text-ink hover:border-oxblood'
+                        }`}
+                      >
+                        {ps}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Status Timeline */}
               <div>
                 <h3 className="text-[10px] uppercase tracking-[0.15em] text-stone mb-3">Order Timeline</h3>
@@ -223,18 +419,22 @@ export function AdminOrders() {
               </div>
             </div>
             <div className="p-6 border-t border-hairline flex flex-wrap gap-3">
-              {nextStatus[selectedOrder.status] && (
-                <button
-                  onClick={() => { updateOrderStatus(selectedOrder.id, nextStatus[selectedOrder.status]); setSelectedOrder(null); }}
-                  className="px-5 py-2.5 text-sm bg-oxblood text-ivory hover:bg-ink transition-smooth"
-                >
-                  Mark as {nextStatus[selectedOrder.status]}
-                </button>
-              )}
-              <button className="px-5 py-2.5 text-sm border border-hairline hover:bg-parchment transition-colors flex items-center gap-2">
+              <a
+                href={getWhatsAppUrl(
+                  selectedOrder.customer.phone,
+                  `Assalam o Alaikum ${selectedOrder.customer.name}, updating you regarding your Needle Collection order #${selectedOrder.orderNumber}.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 text-sm border border-hairline hover:bg-parchment transition-colors flex items-center gap-2"
+              >
                 <MessageCircle size={14} /> WhatsApp Customer
-              </button>
-              <button className="px-5 py-2.5 text-sm border border-hairline hover:bg-parchment transition-colors flex items-center gap-2">
+              </a>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-5 py-2.5 text-sm border border-hairline hover:bg-parchment transition-colors flex items-center gap-2"
+              >
                 <Printer size={14} /> Print Invoice
               </button>
             </div>

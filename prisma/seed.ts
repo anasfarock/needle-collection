@@ -5,6 +5,7 @@ import {
   defaultFaqs,
   defaultContactInfo,
   defaultCategories,
+  defaultBankDetails,
   DEFAULT_ADMIN_EMAIL,
   DEFAULT_ADMIN_PASSWORD,
   DEFAULT_ADMIN_NAME,
@@ -40,6 +41,7 @@ async function main() {
       faqs: defaultFaqs as any,
       contactInfo: defaultContactInfo as any,
       categories: defaultCategories as any,
+      bankDetails: defaultBankDetails as any,
     },
   });
   console.log('✔ Seeded default site content');

@@ -70,6 +70,7 @@ model Order {
   paymentMethod   String   @default("cod")
   shippingAddress Json
   notes           String?
+  paymentScreenshot String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }
@@ -81,6 +82,7 @@ model SiteContent {
   faqs        Json?
   contactInfo Json?
   categories  Json?
+  bankDetails Json?
   updatedAt   DateTime @updatedAt
 }
 

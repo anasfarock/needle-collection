@@ -52,8 +52,8 @@ export interface OrderData {
   shipping: number;
   total: number;
   status: 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentStatus: 'unpaid' | 'paid' | 'refunded';
-  paymentMethod: 'cod' | 'jazzcash' | 'easypaisa' | 'card' | 'bank_transfer';
+  paymentStatus: 'unpaid' | 'pending_verification' | 'approved' | 'paid' | 'rejected' | 'refunded';
+  paymentMethod: 'cod' | 'bank_transfer' | 'jazzcash' | 'easypaisa' | 'card';
   shippingAddress: {
     name: string;
     phone: string;
@@ -64,6 +64,7 @@ export interface OrderData {
     landmark?: string;
   };
   notes?: string;
+  paymentScreenshot?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -104,6 +105,14 @@ export interface ContactInfoData {
   pageSubtitle: string;
 }
 
+export interface BankDetailsData {
+  bankName: string;
+  accountTitle: string;
+  accountNumber: string;
+  iban: string;
+  instructions: string;
+}
+
 export interface CategoryChildLinkData {
   id: string;
   label: string;
@@ -134,6 +143,7 @@ export interface SiteContentData {
   faqs: FaqItemData[];
   contactInfo: ContactInfoData;
   categories: StoreCategoryData[];
+  bankDetails: BankDetailsData;
 }
 
 export interface AdminAccount {
@@ -220,7 +230,7 @@ export const defaultFaqs: FaqItemData[] = [
     category: 'Orders & Payments',
     question: 'Which digital and bank payment methods do you accept?',
     answer:
-      'In addition to Cash on Delivery, you can pay at checkout using JazzCash, Easypaisa, Visa/Mastercard debit or credit cards, and direct bank transfer.',
+      'We accept Cash on Delivery nationwide and Direct Bank Transfer. When choosing Bank Transfer at checkout, transfer your total bill amount to our official bank account and upload a screenshot of your transfer receipt for quick verification.',
   },
   {
     id: 'faq-3',
@@ -316,6 +326,15 @@ export const defaultContactInfo: ContactInfoData = {
   pageTitle: 'Contact Us',
   pageSubtitle:
     'Speak directly with our tailoring advisors and customer care team for sizing advice, order updates, or bespoke wedding consultations.',
+};
+
+export const defaultBankDetails: BankDetailsData = {
+  bankName: 'Meezan Bank',
+  accountTitle: 'Needle Collection',
+  accountNumber: '0281-0108492014',
+  iban: 'PK42MEZN0002810108492014',
+  instructions:
+    'Transfer the exact total bill amount to the bank account above, then attach a clear screenshot of your transaction confirmation receipt below.',
 };
 
 export const defaultCategories: StoreCategoryData[] = [
@@ -576,6 +595,7 @@ function createInitialLocalDb(): LocalDatabaseSchema {
       faqs: structuredClone(defaultFaqs),
       contactInfo: structuredClone(defaultContactInfo),
       categories: structuredClone(defaultCategories),
+      bankDetails: structuredClone(defaultBankDetails),
     },
   };
 }
@@ -697,6 +717,7 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
       "paymentMethod" TEXT NOT NULL DEFAULT 'cod',
       "shippingAddress" JSONB NOT NULL,
       "notes" TEXT,
+      "paymentScreenshot" TEXT,
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "Order_pkey" PRIMARY KEY ("id"),
@@ -706,6 +727,7 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(`
     CREATE UNIQUE INDEX IF NOT EXISTS "Order_orderNumber_key" ON "Order"("orderNumber");
   `);
+  await prisma.$executeRawUnsafe(`ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "paymentScreenshot" TEXT;`);
 
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "SiteContent" (
@@ -715,6 +737,7 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
       "faqs" JSONB,
       "contactInfo" JSONB,
       "categories" JSONB,
+      "bankDetails" JSONB,
       "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "SiteContent_pkey" PRIMARY KEY ("id")
     );
@@ -722,6 +745,7 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
   await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "faqs" JSONB;`);
   await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "contactInfo" JSONB;`);
   await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "categories" JSONB;`);
+  await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "bankDetails" JSONB;`);
 
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "ContactMessage" (
@@ -762,6 +786,7 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
         faqs: defaultFaqs as any,
         contactInfo: defaultContactInfo as any,
         categories: defaultCategories as any,
+        bankDetails: defaultBankDetails as any,
       },
     });
   }
@@ -822,6 +847,7 @@ function mapPrismaOrder(row: any): OrderData {
     paymentMethod: row.paymentMethod as OrderData['paymentMethod'],
     shippingAddress: row.shippingAddress as OrderData['shippingAddress'],
     notes: row.notes ?? undefined,
+    paymentScreenshot: row.paymentScreenshot ?? undefined,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
   };
@@ -1060,9 +1086,12 @@ export const db = {
     paymentMethod: OrderData['paymentMethod'];
     shippingAddress: OrderData['shippingAddress'];
     notes?: string;
+    paymentScreenshot?: string;
   }): Promise<{ order: OrderData; customer: CustomerData }> {
     const orderNum = `NC-2026-${String(Math.floor(Math.random() * 9000) + 1000)}`;
     const nowIso = new Date().toISOString();
+    const initialPaymentStatus: OrderData['paymentStatus'] =
+      orderInput.paymentMethod === 'bank_transfer' ? 'pending_verification' : 'unpaid';
 
     const prisma = getPrisma();
     if (prisma) {
@@ -1115,10 +1144,11 @@ export const db = {
             shipping: orderInput.shipping,
             total: orderInput.total,
             status: 'pending',
-            paymentStatus: orderInput.paymentMethod === 'cod' ? 'unpaid' : 'paid',
+            paymentStatus: initialPaymentStatus,
             paymentMethod: orderInput.paymentMethod,
             shippingAddress: orderInput.shippingAddress as any,
             notes: orderInput.notes || null,
+            paymentScreenshot: orderInput.paymentScreenshot || null,
           },
           include: { customer: true },
         });
@@ -1173,10 +1203,11 @@ export const db = {
       shipping: orderInput.shipping,
       total: orderInput.total,
       status: 'pending',
-      paymentStatus: orderInput.paymentMethod === 'cod' ? 'unpaid' : 'paid',
+      paymentStatus: initialPaymentStatus,
       paymentMethod: orderInput.paymentMethod,
       shippingAddress: orderInput.shippingAddress,
       notes: orderInput.notes,
+      paymentScreenshot: orderInput.paymentScreenshot || undefined,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -1186,16 +1217,25 @@ export const db = {
     return { order: newOrder, customer: cust };
   },
 
-  async updateOrderStatus(orderId: string, status: OrderData['status'], paymentStatus?: OrderData['paymentStatus']): Promise<OrderData | null> {
+  async updateOrderStatus(
+    orderId: string,
+    status?: OrderData['status'],
+    paymentStatus?: OrderData['paymentStatus']
+  ): Promise<OrderData | null> {
     const prisma = getPrisma();
     if (prisma) {
       try {
         await ensurePrismaSchemaAndSeed(prisma);
+        const existing = await prisma.order.findUnique({ where: { id: orderId } });
+        if (!existing) return null;
+        const nextPaymentStatus =
+          paymentStatus ??
+          (status === 'delivered' && existing.paymentStatus === 'unpaid' ? 'paid' : undefined);
         const updated = await prisma.order.update({
           where: { id: orderId },
           data: {
-            status,
-            ...(paymentStatus ? { paymentStatus } : status === 'delivered' ? { paymentStatus: 'paid' } : {}),
+            ...(status ? { status } : {}),
+            ...(nextPaymentStatus ? { paymentStatus: nextPaymentStatus } : {}),
           },
           include: { customer: true },
         });
@@ -1208,10 +1248,12 @@ export const db = {
     const local = readLocalDb();
     const idx = local.orders.findIndex(o => o.id === orderId);
     if (idx === -1) return null;
-    local.orders[idx].status = status;
+    if (status) {
+      local.orders[idx].status = status;
+    }
     if (paymentStatus) {
       local.orders[idx].paymentStatus = paymentStatus;
-    } else if (status === 'delivered') {
+    } else if (status === 'delivered' && local.orders[idx].paymentStatus === 'unpaid') {
       local.orders[idx].paymentStatus = 'paid';
     }
     local.orders[idx].updatedAt = new Date().toISOString();
@@ -1251,6 +1293,12 @@ export const db = {
             categories: Array.isArray((record as any).categories)
               ? ((record as any).categories as StoreCategoryData[])
               : defaultCategories,
+            bankDetails: {
+              ...defaultBankDetails,
+              ...((record as any).bankDetails && typeof (record as any).bankDetails === 'object'
+                ? ((record as any).bankDetails as Partial<BankDetailsData>)
+                : {}),
+            },
           };
         }
       } catch (err) {
@@ -1267,6 +1315,10 @@ export const db = {
         ...(localContent.contactInfo || {}),
       },
       categories: Array.isArray(localContent.categories) ? localContent.categories : defaultCategories,
+      bankDetails: {
+        ...defaultBankDetails,
+        ...(localContent.bankDetails || {}),
+      },
     };
   },
 
@@ -1305,6 +1357,15 @@ export const db = {
           ...existingContact,
           ...(content.contactInfo || {}),
         };
+        const existingBankDetails =
+          (existing as any)?.bankDetails && typeof (existing as any).bankDetails === 'object'
+            ? ((existing as any).bankDetails as Partial<BankDetailsData>)
+            : {};
+        const nextBankDetails: BankDetailsData = {
+          ...defaultBankDetails,
+          ...existingBankDetails,
+          ...(content.bankDetails || {}),
+        };
         const updated = await prisma.siteContent.upsert({
           where: { id: 'default' },
           create: {
@@ -1314,6 +1375,7 @@ export const db = {
             faqs: nextFaqs as any,
             contactInfo: nextContactInfo as any,
             categories: nextCategories as any,
+            bankDetails: nextBankDetails as any,
           },
           update: {
             blocks: nextBlocks,
@@ -1321,6 +1383,7 @@ export const db = {
             faqs: nextFaqs as any,
             contactInfo: nextContactInfo as any,
             categories: nextCategories as any,
+            bankDetails: nextBankDetails as any,
           },
         });
         return {
@@ -1334,6 +1397,12 @@ export const db = {
           categories: Array.isArray((updated as any).categories)
             ? ((updated as any).categories as StoreCategoryData[])
             : defaultCategories,
+          bankDetails: {
+            ...defaultBankDetails,
+            ...((updated as any).bankDetails && typeof (updated as any).bankDetails === 'object'
+              ? ((updated as any).bankDetails as Partial<BankDetailsData>)
+              : {}),
+          },
         };
       } catch (err) {
         console.warn('Prisma updateContent failed, falling back to local DB:', err);
@@ -1363,6 +1432,13 @@ export const db = {
         ...content.contactInfo,
       };
     }
+    if (content.bankDetails) {
+      local.content.bankDetails = {
+        ...defaultBankDetails,
+        ...(local.content.bankDetails || {}),
+        ...content.bankDetails,
+      };
+    }
     writeLocalDb(local);
     return {
       blocks: local.content.blocks,
@@ -1373,6 +1449,10 @@ export const db = {
         ...(local.content.contactInfo || {}),
       },
       categories: Array.isArray(local.content.categories) ? local.content.categories : defaultCategories,
+      bankDetails: {
+        ...defaultBankDetails,
+        ...(local.content.bankDetails || {}),
+      },
     };
   },
 
@@ -1616,6 +1696,70 @@ function resolveApiPath(req: IncomingMessage & { query?: Record<string, any> }):
   return parsed.pathname;
 }
 
+/**
+ * Uploads a compressed image data URL to ImgBB or Catbox CDN, falling back to inline dataUrl.
+ */
+async function uploadImageDataUrl(
+  dataUrl: string,
+  filenamePrefix: string
+): Promise<{ url: string; provider: string }> {
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+  if (!match) {
+    throw new Error('Malformed image dataUrl.');
+  }
+  const mimeType = match[1];
+  const base64Data = match[2];
+  const ext = mimeType.includes('webp') ? 'webp' : mimeType.includes('png') ? 'png' : 'jpg';
+
+  if (process.env.IMGBB_API_KEY) {
+    try {
+      const form = new URLSearchParams();
+      form.append('key', process.env.IMGBB_API_KEY);
+      form.append('image', base64Data);
+      const imgbbRes = await fetch('https://api.imgbb.com/1/upload', {
+        method: 'POST',
+        body: form,
+      });
+      if (imgbbRes.ok) {
+        const imgbbJson: any = await imgbbRes.json();
+        if (imgbbJson?.data?.url) {
+          return { url: imgbbJson.data.url, provider: 'imgbb' };
+        }
+      }
+    } catch (err) {
+      console.warn('ImgBB upload fallback:', err);
+    }
+  }
+
+  try {
+    const buffer = Buffer.from(base64Data, 'base64');
+    const blob = new Blob([buffer], { type: mimeType });
+    const formData = new FormData();
+    formData.append('reqtype', 'fileupload');
+    formData.append('fileToUpload', blob, `${filenamePrefix}-${Date.now()}.${ext}`);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const catboxRes = await fetch('https://catbox.moe/user/api.php', {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (catboxRes.ok) {
+      const cdnUrl = (await catboxRes.text()).trim();
+      if (cdnUrl.startsWith('https://')) {
+        return { url: cdnUrl, provider: 'catbox-cdn' };
+      }
+    }
+  } catch {
+    // Fallback to optimized compressed dataUrl below
+  }
+
+  return { url: dataUrl, provider: 'optimized-inline' };
+}
+
 export async function handleApiRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const method = (req.method || 'GET').toUpperCase();
   const pathname = resolveApiPath(req as any).replace(/\/+$/, '') || '/api';
@@ -1638,64 +1782,30 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       if (!dataUrl.startsWith('data:image/')) {
         return sendJson(res, 400, { error: 'Valid image dataUrl is required.' });
       }
-
-      const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-      if (!match) {
+      try {
+        const result = await uploadImageDataUrl(dataUrl, 'product');
+        return sendJson(res, 200, result);
+      } catch {
         return sendJson(res, 400, { error: 'Malformed image dataUrl.' });
       }
-      const mimeType = match[1];
-      const base64Data = match[2];
-      const ext = mimeType.includes('webp') ? 'webp' : mimeType.includes('png') ? 'png' : 'jpg';
+    }
 
-      // 1. Optional ImgBB upload if IMGBB_API_KEY is configured
-      if (process.env.IMGBB_API_KEY) {
-        try {
-          const form = new URLSearchParams();
-          form.append('key', process.env.IMGBB_API_KEY);
-          form.append('image', base64Data);
-          const imgbbRes = await fetch('https://api.imgbb.com/1/upload', {
-            method: 'POST',
-            body: form,
-          });
-          if (imgbbRes.ok) {
-            const imgbbJson: any = await imgbbRes.json();
-            if (imgbbJson?.data?.url) {
-              return sendJson(res, 200, { url: imgbbJson.data.url, provider: 'imgbb' });
-            }
-          }
-        } catch (err) {
-          console.warn('ImgBB upload fallback:', err);
-        }
+    // Public payment screenshot upload for Bank Transfer checkout orders
+    if (pathname === '/api/orders/upload-proof' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const dataUrl = String(body.dataUrl || '');
+      if (!dataUrl.startsWith('data:image/')) {
+        return sendJson(res, 400, { error: 'Please upload a valid image screenshot.' });
       }
-
-      // 2. Upload to Catbox CDN (free public image host, no API key needed)
+      if (dataUrl.length > 3_500_000) {
+        return sendJson(res, 413, { error: 'Screenshot is too large. Please choose a smaller image.' });
+      }
       try {
-        const buffer = Buffer.from(base64Data, 'base64');
-        const blob = new Blob([buffer], { type: mimeType });
-        const formData = new FormData();
-        formData.append('reqtype', 'fileupload');
-        formData.append('fileToUpload', blob, `product-${Date.now()}.${ext}`);
-
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const catboxRes = await fetch('https://catbox.moe/user/api.php', {
-          method: 'POST',
-          body: formData,
-          signal: controller.signal,
-        });
-        clearTimeout(timer);
-
-        if (catboxRes.ok) {
-          const cdnUrl = (await catboxRes.text()).trim();
-          if (cdnUrl.startsWith('https://')) {
-            return sendJson(res, 200, { url: cdnUrl, provider: 'catbox-cdn' });
-          }
-        }
+        const result = await uploadImageDataUrl(dataUrl, 'payment-proof');
+        return sendJson(res, 200, result);
       } catch {
-        // Fallback to optimized compressed dataUrl below
+        return sendJson(res, 400, { error: 'Malformed image dataUrl.' });
       }
-
-      return sendJson(res, 200, { url: dataUrl, provider: 'optimized-inline' });
     }
 
     // 1. POST /api/auth/login
@@ -1889,6 +1999,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           status: order.status,
           paymentStatus: order.paymentStatus,
           paymentMethod: order.paymentMethod,
+          hasPaymentScreenshot: Boolean(order.paymentScreenshot),
           subtotal: order.subtotal,
           discount: order.discount,
           shipping: order.shipping,
@@ -1914,7 +2025,22 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       if (!body.customer?.name || !body.customer?.phone || !Array.isArray(body.items) || body.items.length === 0) {
         return sendJson(res, 400, { error: 'Customer details and order items are required.' });
       }
-      const result = await db.createOrder(body);
+      const allowedMethods = new Set(['cod', 'bank_transfer']);
+      const paymentMethod = allowedMethods.has(body.paymentMethod) ? body.paymentMethod : 'cod';
+      const paymentScreenshot =
+        typeof body.paymentScreenshot === 'string' && body.paymentScreenshot.trim()
+          ? body.paymentScreenshot.trim()
+          : undefined;
+      if (paymentMethod === 'bank_transfer' && !paymentScreenshot) {
+        return sendJson(res, 400, {
+          error: 'Please upload your bank transfer payment screenshot before placing the order.',
+        });
+      }
+      const result = await db.createOrder({
+        ...body,
+        paymentMethod,
+        paymentScreenshot,
+      });
       return sendJson(res, 201, result);
     }
 
@@ -1926,7 +2052,15 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       }
       const orderId = decodeURIComponent(orderMatch[1]);
       const body = await parseJsonBody(req);
-      const updated = await db.updateOrderStatus(orderId, body.status, body.paymentStatus);
+      const validStatuses = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+      const validPaymentStatuses = ['unpaid', 'pending_verification', 'approved', 'paid', 'rejected', 'refunded'];
+      const nextStatus = body.status && validStatuses.includes(body.status) ? body.status : undefined;
+      const nextPaymentStatus =
+        body.paymentStatus && validPaymentStatuses.includes(body.paymentStatus) ? body.paymentStatus : undefined;
+      if (!nextStatus && !nextPaymentStatus) {
+        return sendJson(res, 400, { error: 'Please specify a valid status or paymentStatus.' });
+      }
+      const updated = await db.updateOrderStatus(orderId, nextStatus, nextPaymentStatus);
       if (!updated) {
         return sendJson(res, 404, { error: 'Order not found.' });
       }

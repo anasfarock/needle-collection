@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef, FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { HelpPageLayout } from '../components/HelpPageLayout';
-import { useStore, getWhatsAppUrl } from '../data/store';
-import { PackageCheck, Search, AlertCircle, CheckCircle2, Truck, Clock, MessageCircle, ArrowRight, XCircle } from 'lucide-react';
+import { useStore, getWhatsAppUrl, Order, formatPaymentMethod, getPaymentStatusMeta } from '../data/store';
+import { PackageCheck, Search, AlertCircle, CheckCircle2, Truck, Clock, MessageCircle, ArrowRight, XCircle, ShieldCheck } from 'lucide-react';
 
 interface TrackedOrder {
   orderNumber: string;
   status: 'pending' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentStatus: 'unpaid' | 'paid' | 'refunded';
+  paymentStatus: Order['paymentStatus'];
   paymentMethod: string;
+  hasPaymentScreenshot?: boolean;
   subtotal: number;
   discount: number;
   shipping: number;
@@ -28,6 +29,13 @@ interface TrackedOrder {
   }[];
 }
 
+interface TimelineStep {
+  key: string;
+  label: string;
+  desc: string;
+  state: 'completed' | 'current' | 'rejected' | 'pending';
+}
+
 const ORDER_STEPS = [
   { key: 'pending', label: 'Order Placed', desc: 'Received in our system and awaiting verification.' },
   { key: 'confirmed', label: 'Confirmed', desc: 'Verified by our concierge for stitching & dispatch.' },
@@ -35,6 +43,80 @@ const ORDER_STEPS = [
   { key: 'shipped', label: 'Out for Delivery', desc: 'Handed to courier partner en route to your city.' },
   { key: 'delivered', label: 'Delivered', desc: 'Successfully delivered to the destination address.' },
 ] as const;
+
+function buildTimelineSteps(order: TrackedOrder): TimelineStep[] {
+  const stageMap: Record<TrackedOrder['status'], number> = {
+    pending: 0,
+    confirmed: 1,
+    packed: 2,
+    shipped: 3,
+    delivered: 4,
+    cancelled: 0,
+  };
+  const stageIdx = stageMap[order.status] ?? 0;
+
+  if (order.paymentMethod !== 'bank_transfer') {
+    return ORDER_STEPS.map((st, idx) => ({
+      key: st.key,
+      label: st.label,
+      desc: st.desc,
+      state:
+        order.status === 'delivered'
+          ? 'completed'
+          : idx < stageIdx
+          ? 'completed'
+          : idx === stageIdx
+          ? 'current'
+          : 'pending',
+    }));
+  }
+
+  const isApproved = order.paymentStatus === 'approved' || order.paymentStatus === 'paid';
+  const isRejected = order.paymentStatus === 'rejected';
+
+  const steps: TimelineStep[] = [
+    {
+      key: 'pending',
+      label: 'Order Placed',
+      desc: 'Order received along with your bank transfer receipt.',
+      state: 'completed',
+    },
+    {
+      key: 'payment_verification',
+      label: isRejected ? 'Payment Rejected' : isApproved ? 'Payment Approved' : 'Pending Payment',
+      desc: isRejected
+        ? 'Transfer screenshot could not be verified. Please contact support on WhatsApp.'
+        : isApproved
+        ? 'Your bank transfer has been verified and approved by our team.'
+        : 'Our team is verifying your uploaded bank transfer screenshot.',
+      state: isRejected ? 'rejected' : isApproved ? 'completed' : 'current',
+    },
+  ];
+
+  ORDER_STEPS.slice(1).forEach((st, sliceIdx) => {
+    const stepStage = sliceIdx + 1;
+    let state: TimelineStep['state'] = 'pending';
+    if (!isRejected && (isApproved || stageIdx >= stepStage)) {
+      if (order.status === 'delivered') {
+        state = 'completed';
+      } else if (stageIdx === 0 && isApproved) {
+        state = stepStage === 1 ? 'current' : 'pending';
+      } else if (stepStage < stageIdx) {
+        state = 'completed';
+      } else if (stepStage === stageIdx) {
+        state = 'current';
+      }
+    }
+    steps.push({
+      key: st.key,
+      label: st.label,
+      desc: st.desc,
+      state,
+    });
+  });
+
+  return steps;
+}
 
 export function TrackOrderPage() {
   const { orders, siteContent } = useStore();
@@ -139,9 +221,8 @@ export function TrackOrderPage() {
     performLookup(orderNumber, phone);
   };
 
-  const currentStepIdx = trackedOrder
-    ? ORDER_STEPS.findIndex(s => s.key === trackedOrder.status)
-    : -1;
+  const timelineSteps = trackedOrder ? buildTimelineSteps(trackedOrder) : [];
+  const paymentMeta = trackedOrder ? getPaymentStatusMeta(trackedOrder.paymentStatus) : null;
 
   return (
     <HelpPageLayout
@@ -332,11 +413,56 @@ export function TrackOrderPage() {
                   >
                     {trackedOrder.status}
                   </span>
-                  <p className="text-xs text-stone mt-2 capitalize">
-                    Payment: {trackedOrder.paymentMethod.replace('_', ' ')} ({trackedOrder.paymentStatus})
-                  </p>
+                  <div className="mt-2 flex flex-wrap sm:justify-end items-center gap-2">
+                    <span className="text-xs text-stone">
+                      {formatPaymentMethod(trackedOrder.paymentMethod)}
+                    </span>
+                    {paymentMeta && (
+                      <span className={`text-[10px] uppercase tracking-[0.14em] font-medium px-2 py-0.5 ${paymentMeta.badgeClass}`}>
+                        {paymentMeta.label}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              {trackedOrder.paymentMethod === 'bank_transfer' && trackedOrder.status !== 'cancelled' && (
+                <div className={`p-4 border flex items-start gap-3 ${
+                  trackedOrder.paymentStatus === 'approved' || trackedOrder.paymentStatus === 'paid'
+                    ? 'bg-sage/10 border-sage/30'
+                    : trackedOrder.paymentStatus === 'rejected'
+                    ? 'bg-oxblood/10 border-oxblood/30'
+                    : 'bg-brass/10 border-brass/30'
+                }`}>
+                  <ShieldCheck
+                    size={18}
+                    className={`shrink-0 mt-0.5 ${
+                      trackedOrder.paymentStatus === 'approved' || trackedOrder.paymentStatus === 'paid'
+                        ? 'text-sage'
+                        : trackedOrder.paymentStatus === 'rejected'
+                        ? 'text-oxblood'
+                        : 'text-brass'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.16em] font-medium text-ink">
+                      {trackedOrder.paymentStatus === 'approved' || trackedOrder.paymentStatus === 'paid'
+                        ? 'Payment Approved'
+                        : trackedOrder.paymentStatus === 'rejected'
+                        ? 'Payment Verification Issue'
+                        : 'Pending Payment Verification'}
+                    </p>
+                    <p className="text-xs text-stone mt-1 leading-relaxed">
+                      {trackedOrder.paymentStatus === 'approved' || trackedOrder.paymentStatus === 'paid'
+                        ? 'Your bank transfer screenshot has been verified and payment is approved.'
+                        : trackedOrder.paymentStatus === 'rejected'
+                        ? 'We could not verify the uploaded transfer receipt. Please share your receipt on WhatsApp for assistance.'
+                        : 'Your bank transfer screenshot has been received and is awaiting admin verification.'}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Cancelled state or Progress Timeline */}
               {trackedOrder.status === 'cancelled' ? (
@@ -351,11 +477,12 @@ export function TrackOrderPage() {
                 </div>
               ) : (
                 <div>
-                  <h4 className="text-[11px] uppercase tracking-[0.18em] text-stone mb-4">Shipment Progress</h4>
+                  <h4 className="text-[11px] uppercase tracking-[0.18em] text-stone mb-4">Shipment & Payment Progress</h4>
                   <ol aria-label="Order progress" className="space-y-4">
-                    {ORDER_STEPS.map((st, idx) => {
-                      const isCompleted = idx < currentStepIdx || (idx === currentStepIdx && trackedOrder.status === 'delivered');
-                      const isCurrent = idx === currentStepIdx && trackedOrder.status !== 'delivered';
+                    {timelineSteps.map(st => {
+                      const isCompleted = st.state === 'completed';
+                      const isCurrent = st.state === 'current';
+                      const isRejected = st.state === 'rejected';
                       return (
                         <li
                           key={st.key}
@@ -366,6 +493,8 @@ export function TrackOrderPage() {
                             className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-full border ${
                               isCompleted
                                 ? 'bg-sage border-sage text-ivory'
+                                : isRejected
+                                ? 'bg-terracotta border-terracotta text-ivory'
                                 : isCurrent
                                 ? 'bg-oxblood border-oxblood text-ivory'
                                 : 'bg-parchment border-hairline text-stone'
@@ -373,6 +502,8 @@ export function TrackOrderPage() {
                           >
                             {isCompleted ? (
                               <CheckCircle2 size={14} aria-hidden="true" />
+                            ) : isRejected ? (
+                              <XCircle size={14} aria-hidden="true" />
                             ) : isCurrent ? (
                               <Truck size={14} aria-hidden="true" />
                             ) : (
@@ -380,11 +511,16 @@ export function TrackOrderPage() {
                             )}
                           </div>
                           <div className="flex-1 pb-3 border-b border-hairline/60 last:border-b-0">
-                            <p className={`text-sm font-medium ${isCompleted || isCurrent ? 'text-ink' : 'text-stone'}`}>
+                            <p className={`text-sm font-medium ${isCompleted || isCurrent || isRejected ? 'text-ink' : 'text-stone'}`}>
                               {st.label}
                               {isCurrent && (
                                 <span className="ml-2 text-[10px] uppercase tracking-[0.14em] text-oxblood">
                                   · Current Stage
+                                </span>
+                              )}
+                              {isRejected && (
+                                <span className="ml-2 text-[10px] uppercase tracking-[0.14em] text-terracotta">
+                                  · Action Needed
                                 </span>
                               )}
                             </p>

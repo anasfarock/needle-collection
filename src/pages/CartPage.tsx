@@ -127,7 +127,7 @@ export function CartPage() {
 
               <div className="mt-6 pt-4 border-t border-hairline">
                 <p className="text-[10px] text-stone text-center">
-                  Cash on Delivery · JazzCash · Easypaisa · Card
+                  Cash on Delivery · Direct Bank Transfer
                 </p>
               </div>
             </div>

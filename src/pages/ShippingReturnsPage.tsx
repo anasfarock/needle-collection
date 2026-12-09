@@ -61,8 +61,8 @@ export function ShippingReturnsPage() {
           },
           {
             icon: ShieldCheck,
-            title: 'Cash on Delivery & Digital Pay',
-            body: 'Pay at your doorstep via COD or prepay smoothly with JazzCash, Easypaisa, Visa/Mastercard, or Bank Transfer.',
+            title: 'Cash on Delivery & Bank Transfer',
+            body: 'Pay at your doorstep via COD nationwide or transfer directly to our bank account with quick screenshot verification.',
           },
         ].map(card => (
           <div key={card.title} className="bg-parchment border border-hairline p-6">
@@ -194,7 +194,7 @@ export function ShippingReturnsPage() {
               {
                 num: '04',
                 title: 'Replacement Dispatch or Refund',
-                desc: 'Exchange sizes ship immediately. Approved cash/digital refunds are issued via bank transfer or JazzCash/Easypaisa within 3–5 business days.',
+                desc: 'Exchange sizes ship immediately. Approved refunds are issued via direct bank transfer within 3–5 business days.',
               },
             ].map(step => (
               <li key={step.num} className="flex gap-4">

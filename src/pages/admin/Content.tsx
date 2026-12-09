@@ -6,6 +6,7 @@ import {
   BannerItem,
   FaqItem,
   ContactInfo,
+  BankDetails,
   ContactInquiry,
   StoreCategory,
   CategoryChildLink,
@@ -32,6 +33,7 @@ import {
   CheckCircle2,
   X,
   Upload,
+  Building2,
 } from 'lucide-react';
 
 const PRESET_IMAGES = [
@@ -136,6 +138,7 @@ export function AdminContent() {
   const [banners, setBanners] = useState<BannerItem[]>(siteContent.banners);
   const [faqs, setFaqs] = useState<FaqItem[]>(siteContent.faqs);
   const [contactInfo, setContactInfo] = useState<ContactInfo>(siteContent.contactInfo);
+  const [bankDetails, setBankDetails] = useState<BankDetails>(siteContent.bankDetails);
   const [categories, setCategories] = useState<StoreCategory[]>(siteContent.categories);
 
   const [editingBlock, setEditingBlock] = useState<string | null>(null);
@@ -171,6 +174,7 @@ export function AdminContent() {
     setBanners(siteContent.banners);
     setFaqs(siteContent.faqs);
     setContactInfo(siteContent.contactInfo);
+    setBankDetails(siteContent.bankDetails);
     setCategories(siteContent.categories);
   }, [siteContent]);
 
@@ -336,6 +340,18 @@ export function AdminContent() {
       showNotice('success', 'Contact Us details saved and live across the storefront.');
     } else {
       showNotice('error', res.error || 'Failed to update Contact Us details.');
+    }
+  };
+
+  const handleSaveBankDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    const res = await updateSiteContent({ bankDetails });
+    setSaving(false);
+    if (res.ok) {
+      showNotice('success', 'Bank transfer account details updated for checkout.');
+    } else {
+      showNotice('error', res.error || 'Failed to save bank account details.');
     }
   };
 
@@ -520,7 +536,7 @@ export function AdminContent() {
   // Global Save button
   const handleSave = async () => {
     setSaving(true);
-    const res = await updateSiteContent({ blocks, banners, faqs, contactInfo, categories });
+    const res = await updateSiteContent({ blocks, banners, faqs, contactInfo, bankDetails, categories });
     setSaving(false);
     if (res.ok) {
       setSaved(true);
@@ -585,7 +601,7 @@ export function AdminContent() {
             { id: 'categories', label: `Categories (${categories.length})` },
             { id: 'banners', label: 'Banners' },
             { id: 'faqs', label: `FAQs (${faqs.length})` },
-            { id: 'contact', label: 'Contact Us' },
+            { id: 'contact', label: 'Contact & Bank' },
             { id: 'pages', label: 'Help Pages' },
           ] as const
         ).map(tab => {
@@ -1778,6 +1794,104 @@ export function AdminContent() {
               </div>
             </div>
           </div>
+
+          {/* Bank Transfer Account Details Form */}
+          <form
+            onSubmit={handleSaveBankDetails}
+            className="bg-ivory border border-hairline p-6 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-hairline">
+              <div>
+                <h2 className="text-base font-medium flex items-center gap-2">
+                  <Building2 size={16} className="text-oxblood" /> Bank Transfer Account Details
+                </h2>
+                <p className="text-xs text-stone mt-0.5">
+                  Shown at checkout when buyers choose Direct Bank Transfer and upload a payment screenshot.
+                </p>
+              </div>
+              <Link
+                to="/checkout"
+                className="inline-flex items-center gap-1.5 text-xs text-oxblood hover:underline"
+              >
+                Preview Checkout <ExternalLink size={12} />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="bank-name" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
+                  Bank Name
+                </label>
+                <input
+                  id="bank-name"
+                  type="text"
+                  value={bankDetails.bankName}
+                  onChange={e => setBankDetails(prev => ({ ...prev, bankName: e.target.value }))}
+                  placeholder="e.g. Meezan Bank"
+                  className="w-full border border-hairline px-3 py-2.5 text-sm outline-none focus:border-oxblood"
+                />
+              </div>
+              <div>
+                <label htmlFor="bank-account-title" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
+                  Account Title
+                </label>
+                <input
+                  id="bank-account-title"
+                  type="text"
+                  value={bankDetails.accountTitle}
+                  onChange={e => setBankDetails(prev => ({ ...prev, accountTitle: e.target.value }))}
+                  placeholder="e.g. Needle Collection"
+                  className="w-full border border-hairline px-3 py-2.5 text-sm outline-none focus:border-oxblood"
+                />
+              </div>
+              <div>
+                <label htmlFor="bank-account-number" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
+                  Account Number
+                </label>
+                <input
+                  id="bank-account-number"
+                  type="text"
+                  value={bankDetails.accountNumber}
+                  onChange={e => setBankDetails(prev => ({ ...prev, accountNumber: e.target.value }))}
+                  placeholder="0281-0108492014"
+                  className="w-full border border-hairline px-3 py-2.5 text-sm font-mono outline-none focus:border-oxblood"
+                />
+              </div>
+              <div>
+                <label htmlFor="bank-iban" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
+                  IBAN (Optional)
+                </label>
+                <input
+                  id="bank-iban"
+                  type="text"
+                  value={bankDetails.iban}
+                  onChange={e => setBankDetails(prev => ({ ...prev, iban: e.target.value }))}
+                  placeholder="PK42MEZN0002810108492014"
+                  className="w-full border border-hairline px-3 py-2.5 text-sm font-mono outline-none focus:border-oxblood"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label htmlFor="bank-instructions" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
+                  Transfer Instructions
+                </label>
+                <textarea
+                  id="bank-instructions"
+                  rows={2}
+                  value={bankDetails.instructions}
+                  onChange={e => setBankDetails(prev => ({ ...prev, instructions: e.target.value }))}
+                  className="w-full border border-hairline px-3 py-2.5 text-sm outline-none focus:border-oxblood resize-none"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center gap-2 bg-oxblood text-ivory px-6 py-3 text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-ink transition-colors disabled:opacity-60"
+            >
+              <Save size={14} /> {saving ? 'Saving...' : 'Save Bank Account Details'}
+            </button>
+          </form>
 
           {/* Customer Inquiries Table */}
           <div className="bg-ivory border border-hairline">
