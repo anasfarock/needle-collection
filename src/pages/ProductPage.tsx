@@ -239,7 +239,7 @@ export function ProductPage() {
       </div>
 
       {/* Mobile sticky add to cart */}
-      <div className="fixed bottom-0 left-0 right-0 bg-ivory border-t border-hairline p-4 lg:hidden z-40">
+      <div className="fixed bottom-0 left-0 right-0 bg-ivory border-t border-hairline px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] lg:hidden z-40">
         <button
           onClick={handleAddToCart}
           className={`w-full flex items-center justify-center gap-2 py-4 text-[11px] uppercase tracking-[0.18em] font-medium transition-colors ${

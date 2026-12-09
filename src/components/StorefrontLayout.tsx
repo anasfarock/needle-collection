@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useStore } from '../data/store';
+import { WhatsAppFloat } from './WhatsAppFloat';
 import { ShoppingBag, Search, Heart, Menu, X, ChevronDown } from 'lucide-react';
 
 const navItems = [
@@ -293,6 +294,8 @@ export function StorefrontLayout() {
           </div>
         </div>
       </footer>
+
+      <WhatsAppFloat hidden={mobileMenuOpen} />
     </div>
   );
 }
