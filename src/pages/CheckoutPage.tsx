@@ -94,7 +94,10 @@ export function CheckoutPage() {
             </div>
           )}
 
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-4 justify-center">
+            <Link to={`/track-order?order=${encodeURIComponent(orderNumber)}`} className="inline-flex items-center gap-2 border border-ink text-ink px-8 py-4 text-[11px] uppercase tracking-[0.18em] font-medium hover:bg-ink hover:text-ivory transition-smooth">
+              Track Order
+            </Link>
             <Link to="/" className="inline-flex items-center gap-2 bg-oxblood text-ivory px-8 py-4 text-[11px] uppercase tracking-[0.18em] font-medium hover:bg-ink transition-smooth">
               Continue Shopping
             </Link>

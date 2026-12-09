@@ -75,9 +75,24 @@ model Order {
 }
 
 model SiteContent {
-  id        String   @id @default("default")
-  blocks    Json
-  banners   Json
-  updatedAt DateTime @updatedAt
+  id          String   @id @default("default")
+  blocks      Json
+  banners     Json
+  faqs        Json?
+  contactInfo Json?
+  categories  Json?
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  topic       String   @default("General Inquiry")
+  name        String
+  email       String
+  phone       String?
+  orderNumber String?
+  message     String
+  status      String   @default("new")
+  createdAt   DateTime @default(now())
 }
 

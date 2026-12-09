@@ -98,9 +98,70 @@ export interface BannerItem {
   active: boolean;
 }
 
+export interface FaqItem {
+  id: string;
+  category: string;
+  question: string;
+  answer: string;
+  linkLabel?: string;
+  linkUrl?: string;
+}
+
+export interface ContactInfo {
+  whatsappNumber: string;
+  whatsappSubtext: string;
+  email: string;
+  emailSubtext: string;
+  hoursDays: string;
+  hoursTime: string;
+  studioLocation: string;
+  studioSubtext: string;
+  pageTitle: string;
+  pageSubtitle: string;
+}
+
+export interface ContactInquiry {
+  id: string;
+  topic: string;
+  name: string;
+  email: string;
+  phone?: string;
+  orderNumber?: string;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface CategoryChildLink {
+  id: string;
+  label: string;
+  path?: string;
+}
+
+export interface StoreCategory {
+  id: string;
+  name: string;
+  navLabel: string;
+  homeTitle?: string;
+  tagline: string;
+  cardImage: string;
+  heroImage: string;
+  essentialTitle?: string;
+  essentialDesc?: string;
+  essentialImage?: string;
+  showInHeader: boolean;
+  showInFooter: boolean;
+  showOnHome: boolean;
+  showInEssentials: boolean;
+  subLinks: CategoryChildLink[];
+}
+
 export interface SiteContent {
   blocks: ContentBlock[];
   banners: BannerItem[];
+  faqs: FaqItem[];
+  contactInfo: ContactInfo;
+  categories: StoreCategory[];
 }
 
 // Initial seed data (empty so only real database products/orders/customers are used)
@@ -149,7 +210,231 @@ const initialSiteContent: SiteContent = {
     { id: 'b4', text: 'Premium Shalwar Kameez', active: true },
     { id: 'b5', text: 'Easy Returns Within 7 Days', active: true },
   ],
+  faqs: [
+    {
+      id: 'faq-1',
+      category: 'Orders & Payments',
+      question: 'Do you offer Cash on Delivery (COD) across Pakistan?',
+      answer:
+        'Yes. Cash on Delivery is available in all major cities and districts nationwide. Once placed, COD orders receive a brief phone or WhatsApp confirmation prior to dispatch.',
+    },
+    {
+      id: 'faq-2',
+      category: 'Orders & Payments',
+      question: 'Which digital and bank payment methods do you accept?',
+      answer:
+        'In addition to Cash on Delivery, you can pay at checkout using JazzCash, Easypaisa, Visa/Mastercard debit or credit cards, and direct bank transfer.',
+    },
+    {
+      id: 'faq-3',
+      category: 'Orders & Payments',
+      question: 'Can I modify my size or cancel an order after placing it?',
+      answer:
+        'If your parcel has not left our Lahore atelier yet (typically within 3 hours of confirmation), our concierge can update the size, shipping address, or cancel the order immediately on WhatsApp.',
+      linkLabel: 'Track Order Status',
+      linkUrl: '/track-order',
+    },
+    {
+      id: 'faq-4',
+      category: 'Sizing, Fabrics & Tailoring',
+      question: 'How do I pick the right Kurta or Shalwar Kameez size?',
+      answer:
+        'Measure a well-fitting kurta you already own across the chest (1 inch below the armhole) and compare it to our garment measurements table. Our cuts carry balanced Pakistani menswear ease across S through XXL.',
+      linkLabel: 'Open Size Guide',
+      linkUrl: '/size-guide',
+    },
+    {
+      id: 'faq-5',
+      category: 'Sizing, Fabrics & Tailoring',
+      question: 'Do your Cotton and Khaddar fabrics shrink after washing?',
+      answer:
+        'Natural pure Egyptian cotton, linen, and winter khaddar can settle by up to 0.5 inches on the first cold wash. Wash in cool water with mild detergent and hang dry in shade. Wash & Wear and Spun Boski finishes do not shrink.',
+    },
+    {
+      id: 'faq-6',
+      category: 'Sizing, Fabrics & Tailoring',
+      question: 'Should I size up for Waistcoats or Sherwanis worn over a Kurta?',
+      answer:
+        'No need to size up. Waistcoats, Imperial Prince Coats, and Sherwanis are already drafted with internal allowance to layer smoothly over a matching-size Needle Collection kurta or kameez.',
+    },
+    {
+      id: 'faq-7',
+      category: 'Sizing, Fabrics & Tailoring',
+      question: 'How many meters come in an Unstitched fabric suit?',
+      answer:
+        'Double-width (56-inch arz) unstitched suits include 4.5 meters, while traditional single-width (36-inch arz) fabrics such as fine cotton and boski include 7 meters — enough for any size through XXL.',
+    },
+    {
+      id: 'faq-8',
+      category: 'Shipping & Delivery',
+      question: 'When do I qualify for free nationwide delivery?',
+      answer:
+        'All orders of Rs. 3,000 or above automatically receive Free Delivery across Pakistan. Orders below Rs. 3,000 carry a flat Rs. 200 courier fee.',
+      linkLabel: 'See Delivery Schedule',
+      linkUrl: '/shipping-returns',
+    },
+    {
+      id: 'faq-9',
+      category: 'Shipping & Delivery',
+      question: 'How long will delivery take to reach my city?',
+      answer:
+        'Lahore, Karachi, Islamabad, and Rawalpindi arrive in 2–3 working days. Other Punjab & KP cities take 3–4 working days, and Sindh, Balochistan, or Northern Areas take 4–5 working days.',
+    },
+    {
+      id: 'faq-10',
+      category: 'Shipping & Delivery',
+      question: 'How can I check where my order currently is?',
+      answer:
+        'Visit our Track Order page and enter your Order Number (e.g., NC-2026-1024) to view live progress from confirmation through packing, courier handoff, and delivery.',
+      linkLabel: 'Track Your Order',
+      linkUrl: '/track-order',
+    },
+    {
+      id: 'faq-11',
+      category: 'Returns, Exchanges & Garment Care',
+      question: 'What is your return and size exchange policy?',
+      answer:
+        'You may request an exchange or return within 7 calendar days of receiving your order, provided the garment is unworn, unwashed, and has all original tags and packaging intact.',
+      linkLabel: 'Full Return Policy',
+      linkUrl: '/shipping-returns',
+    },
+    {
+      id: 'faq-12',
+      category: 'Returns, Exchanges & Garment Care',
+      question: 'How should I care for Boski, Embroidered Kurtas, and Velvet Prince Coats?',
+      answer:
+        'Dry clean only for Sherwanis, Velvet Prince Coats, Spun Boski, and embroidered tilla/dabka pieces. For daily cotton and wash & wear kurtas, cold gentle machine or hand wash and warm steam press on the reverse side.',
+    },
+  ],
+  contactInfo: {
+    whatsappNumber: '+92 355 6491100',
+    whatsappSubtext: 'Fastest response for size advice & order status.',
+    email: 'concierge@needlecollection.com',
+    emailSubtext: 'Replies within 1 business day.',
+    hoursDays: 'Monday – Saturday',
+    hoursTime: '10:00 AM – 8:00 PM PKT',
+    studioLocation: 'Gulberg III, Lahore',
+    studioSubtext: 'Nationwide courier dispatch across Pakistan.',
+    pageTitle: 'Contact Us',
+    pageSubtitle:
+      'Speak directly with our tailoring advisors and customer care team for sizing advice, order updates, or bespoke wedding consultations.',
+  },
+  categories: [
+    {
+      id: 'cat-kurta',
+      name: 'Kurta',
+      navLabel: 'Kurtas',
+      homeTitle: 'Kurtas & Shalwar Kameez',
+      tagline: 'Egyptian Cotton · Wash & Wear · Winter Khaddar',
+      cardImage: '/images/img-kurta.jfif',
+      heroImage: '/images/hero-kurta.jfif',
+      essentialTitle: 'Classic Kurta',
+      essentialDesc: 'Premium cotton, everyday elegance',
+      essentialImage: '/images/ess-kurta.jfif',
+      showInHeader: true,
+      showInFooter: true,
+      showOnHome: true,
+      showInEssentials: true,
+      subLinks: [
+        { id: 'sub-1', label: 'Cotton Kurtas', path: '/collections/men?sub=Kurta' },
+        { id: 'sub-2', label: 'Winter Khaddar', path: '/collections/men?sub=Kurta' },
+        { id: 'sub-3', label: 'Waistcoats', path: '/collections/men?sub=Waistcoats' },
+      ],
+    },
+    {
+      id: 'cat-shalwar-kameez',
+      name: 'Shalwar Kameez',
+      navLabel: 'Shalwar Kameez',
+      homeTitle: 'Shalwar Kameez',
+      tagline: 'Wash & Wear · Spun Boski & Silk',
+      cardImage: '/images/img-qameez.jfif',
+      heroImage: '/images/hero-shalwarqameez.jfif',
+      essentialTitle: 'Shalwar Kameez',
+      essentialDesc: 'Wash & wear, wrinkle-resistant',
+      essentialImage: '/images/ess-qameez.jfif',
+      showInHeader: true,
+      showInFooter: true,
+      showOnHome: false,
+      showInEssentials: true,
+      subLinks: [
+        { id: 'sub-4', label: 'Wash & Wear', path: '/collections/men?sub=Shalwar%20Kameez' },
+        { id: 'sub-5', label: 'Boski & Silk', path: '/collections/men?sub=Shalwar%20Kameez' },
+        { id: 'sub-6', label: 'Sherwani & Formal', path: '/collections/men?sub=Sherwani' },
+        { id: 'sub-7', label: 'Unstitched', path: '/collections/men?sub=Unstitched' },
+      ],
+    },
+    {
+      id: 'cat-waistcoats',
+      name: 'Waistcoats',
+      navLabel: 'Waistcoats',
+      homeTitle: 'Waistcoats',
+      tagline: 'Structured Formal Layering',
+      cardImage: '/images/img-waistcoat.jfif',
+      heroImage: '/images/hero-waistcoat.jfif',
+      essentialTitle: 'Waistcoats',
+      essentialDesc: 'Layered sophistication',
+      essentialImage: '/images/ess-waistcoats.jfif',
+      showInHeader: false,
+      showInFooter: true,
+      showOnHome: true,
+      showInEssentials: true,
+      subLinks: [],
+    },
+    {
+      id: 'cat-sherwani',
+      name: 'Sherwani',
+      navLabel: 'Sherwani & Formal',
+      homeTitle: 'Sherwani & Formal',
+      tagline: 'Bespoke Groomswear & Festive',
+      cardImage: '/images/img-sherwani.jfif',
+      heroImage: '/images/hero-sherwani.jfif',
+      essentialTitle: 'Sherwani',
+      essentialDesc: 'Regal wedding attire',
+      essentialImage: '/images/ess-sherwani.jfif',
+      showInHeader: false,
+      showInFooter: true,
+      showOnHome: true,
+      showInEssentials: false,
+      subLinks: [],
+    },
+    {
+      id: 'cat-unstitched',
+      name: 'Unstitched',
+      navLabel: 'Unstitched',
+      homeTitle: 'Unstitched Suits',
+      tagline: 'Egyptian Cotton & Boski Fabric Cuts',
+      cardImage: '/images/img-qameez.jfif',
+      heroImage: '/images/hero-shalwarqameez.jfif',
+      essentialTitle: 'Unstitched',
+      essentialDesc: 'Generous 4.5m & 7m cuts',
+      essentialImage: '/images/ess-qameez.jfif',
+      showInHeader: false,
+      showInFooter: false,
+      showOnHome: false,
+      showInEssentials: false,
+      subLinks: [],
+    },
+  ],
 };
+
+export function getWhatsAppUrl(phoneNumber?: string, message?: string): string {
+  const digits = (phoneNumber || initialSiteContent.contactInfo.whatsappNumber).replace(/\D/g, '') || '92355649100';
+  const base = `https://wa.me/${digits}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
+}
+
+function normalizeSiteContent(raw?: Partial<SiteContent> | null): SiteContent {
+  return {
+    blocks: Array.isArray(raw?.blocks) && raw.blocks.length > 0 ? raw.blocks : initialSiteContent.blocks,
+    banners: Array.isArray(raw?.banners) ? raw.banners : initialSiteContent.banners,
+    faqs: Array.isArray(raw?.faqs) ? raw.faqs : initialSiteContent.faqs,
+    contactInfo: {
+      ...initialSiteContent.contactInfo,
+      ...(raw?.contactInfo && typeof raw.contactInfo === 'object' ? raw.contactInfo : {}),
+    },
+    categories: Array.isArray(raw?.categories) ? raw.categories : initialSiteContent.categories,
+  };
+}
 
 const TOKEN_STORAGE_KEY = 'nc_admin_token';
 const ADMIN_USER_KEY = 'nc_admin_user';
@@ -157,7 +442,7 @@ const LOCAL_CREDS_KEY = 'nc_admin_creds';
 const PRODUCTS_CACHE_KEY = 'nc_products_cache_v3';
 const ORDERS_CACHE_KEY = 'nc_orders_cache_v3';
 const CUSTOMERS_CACHE_KEY = 'nc_customers_cache_v3';
-const CONTENT_CACHE_KEY = 'nc_content_cache';
+const CONTENT_CACHE_KEY = 'nc_content_cache_v3';
 const CART_STORAGE_KEY = 'nc_cart';
 const WISHLIST_STORAGE_KEY = 'nc_wishlist';
 
@@ -187,7 +472,7 @@ interface StoreContextType {
   addProduct: (product: Omit<Product, 'id'> & { id?: string }) => Promise<Product>;
   updateProduct: (id: string, updates: Partial<Product>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
-  updateSiteContent: (updates: Partial<SiteContent>) => Promise<void>;
+  updateSiteContent: (updates: Partial<SiteContent>) => Promise<{ ok: boolean; error?: string }>;
   refreshData: () => Promise<void>;
   getStats: () => DashboardStats;
 }
@@ -227,7 +512,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(() => readJsonStorage(PRODUCTS_CACHE_KEY, initialProducts));
   const [orders, setOrders] = useState<Order[]>(() => readJsonStorage(ORDERS_CACHE_KEY, initialOrders));
   const [customers, setCustomers] = useState<Customer[]>(() => readJsonStorage(CUSTOMERS_CACHE_KEY, initialCustomers));
-  const [siteContent, setSiteContent] = useState<SiteContent>(() => readJsonStorage(CONTENT_CACHE_KEY, initialSiteContent));
+  const [siteContent, setSiteContent] = useState<SiteContent>(() =>
+    normalizeSiteContent(readJsonStorage<Partial<SiteContent> | null>(CONTENT_CACHE_KEY, null))
+  );
   const [dataLoading, setDataLoading] = useState<boolean>(true);
 
   const [cart, setCart] = useState<CartItem[]>(() => readJsonStorage(CART_STORAGE_KEY, []));
@@ -238,27 +525,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(products)); } catch {}
+    try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(products)); } catch { }
   }, [products]);
 
   useEffect(() => {
-    try { localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(orders)); } catch {}
+    try { localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(orders)); } catch { }
   }, [orders]);
 
   useEffect(() => {
-    try { localStorage.setItem(CUSTOMERS_CACHE_KEY, JSON.stringify(customers)); } catch {}
+    try { localStorage.setItem(CUSTOMERS_CACHE_KEY, JSON.stringify(customers)); } catch { }
   }, [customers]);
 
   useEffect(() => {
-    try { localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(siteContent)); } catch {}
+    try { localStorage.setItem(CONTENT_CACHE_KEY, JSON.stringify(siteContent)); } catch { }
   }, [siteContent]);
 
   useEffect(() => {
-    try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch {}
+    try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch { }
   }, [cart]);
 
   useEffect(() => {
-    try { localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist)); } catch {}
+    try { localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist)); } catch { }
   }, [wishlist]);
 
   const refreshData = useCallback(async () => {
@@ -269,7 +556,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (Array.isArray(data.products)) setProducts(data.products);
         if (Array.isArray(data.orders)) setOrders(data.orders);
         if (Array.isArray(data.customers)) setCustomers(data.customers);
-        if (data.content) setSiteContent(data.content);
+        if (data.content) setSiteContent(normalizeSiteContent(data.content));
       }
     } catch (err) {
       console.warn('Could not fetch /api/bootstrap, using cached store state:', err);
@@ -436,7 +723,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(nextAdmin));
     setAdminUser(nextAdmin);
     return { ok: true };
-  }, []);
+  }, [refreshData]);
 
   const addToCart = useCallback((product: Product, size: string, color: string) => {
     setCart(prev => {
@@ -590,8 +877,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const updateSiteContent = useCallback(async (updates: Partial<SiteContent>) => {
-    setSiteContent(prev => ({ ...prev, ...updates }));
+  const updateSiteContent = useCallback(async (updates: Partial<SiteContent>): Promise<{ ok: boolean; error?: string }> => {
+    setSiteContent(prev => normalizeSiteContent({ ...prev, ...updates }));
     try {
       const res = await fetch('/api/content', {
         method: 'PUT',
@@ -600,12 +887,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       });
       const { isJson, data } = await safeParseJsonResponse(res);
       if (res.ok && isJson && data?.content) {
-        setSiteContent(data.content);
+        setSiteContent(normalizeSiteContent(data.content));
+        if (updates.categories) {
+          refreshData();
+        }
+        return { ok: true };
+      }
+      if (!res.ok) {
+        return { ok: false, error: data?.error || 'Failed to save content changes.' };
       }
     } catch (err) {
       console.warn('Failed to update site content via API:', err);
     }
-  }, []);
+    return { ok: true };
+  }, [refreshData]);
 
   const getStats = useCallback((): DashboardStats => {
     const today = new Date().toISOString().split('T')[0];

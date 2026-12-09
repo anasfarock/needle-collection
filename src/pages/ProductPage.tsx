@@ -6,7 +6,7 @@ import { Heart, ShoppingBag, ChevronRight, Truck, RotateCcw, Share2, Minus, Plus
 
 export function ProductPage() {
   const { slug } = useParams();
-  const { products, addToCart, wishlist, toggleWishlist } = useStore();
+  const { products, siteContent, addToCart, wishlist, toggleWishlist } = useStore();
   const product = products.find(p => p.slug === slug);
   const [selectedColor, setSelectedColor] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
@@ -55,7 +55,12 @@ export function ProductPage() {
         <div className="flex items-center gap-2 text-xs text-stone">
           <Link to="/" className="hover:text-oxblood transition-colors">Home</Link>
           <ChevronRight size={10} />
-          <Link to="/collections/men" className="hover:text-oxblood transition-colors">{product.subcategory || product.category}</Link>
+          <Link
+            to={product.subcategory ? `/collections/men?sub=${encodeURIComponent(product.subcategory)}` : '/collections/men'}
+            className="hover:text-oxblood transition-colors"
+          >
+            {siteContent.categories.find(c => c.name.toLowerCase() === (product.subcategory || '').toLowerCase())?.navLabel || product.subcategory || product.category}
+          </Link>
           <ChevronRight size={10} />
           <span className="text-ink">{product.title}</span>
         </div>
@@ -131,7 +136,7 @@ export function ProductPage() {
                 <p className="text-[11px] uppercase tracking-[0.15em]">
                   Size: <span className="text-stone normal-case tracking-normal">{activeSize}</span>
                 </p>
-                <button className="text-[11px] uppercase tracking-[0.15em] text-stone underline">Size Guide</button>
+                <Link to="/size-guide" className="text-[11px] uppercase tracking-[0.15em] text-stone underline hover:text-oxblood transition-colors">Size Guide</Link>
               </div>
               <div className="flex flex-wrap gap-2">
                 {product.sizes.map(size => (

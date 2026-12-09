@@ -1,7 +1,5 @@
 import { useLocation } from 'react-router-dom';
-
-const WHATSAPP_NUMBER_RAW = '92355649100';
-const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER_RAW}`;
+import { useStore, getWhatsAppUrl } from '../data/store';
 
 interface WhatsAppFloatProps {
   hidden?: boolean;
@@ -9,11 +7,13 @@ interface WhatsAppFloatProps {
 
 export function WhatsAppFloat({ hidden = false }: WhatsAppFloatProps) {
   const location = useLocation();
+  const { siteContent } = useStore();
   const hasMobileBottomBar = location.pathname.startsWith('/product/');
+  const whatsappUrl = getWhatsAppUrl(siteContent.contactInfo.whatsappNumber);
 
   return (
     <a
-      href={WHATSAPP_URL}
+      href={whatsappUrl}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"

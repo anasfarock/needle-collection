@@ -2,6 +2,9 @@ import { PrismaClient } from '@prisma/client';
 import {
   defaultBlocks,
   defaultBanners,
+  defaultFaqs,
+  defaultContactInfo,
+  defaultCategories,
   DEFAULT_ADMIN_EMAIL,
   DEFAULT_ADMIN_PASSWORD,
   DEFAULT_ADMIN_NAME,
@@ -34,6 +37,9 @@ async function main() {
       id: 'default',
       blocks: defaultBlocks as any,
       banners: defaultBanners as any,
+      faqs: defaultFaqs as any,
+      contactInfo: defaultContactInfo as any,
+      categories: defaultCategories as any,
     },
   });
   console.log('✔ Seeded default site content');

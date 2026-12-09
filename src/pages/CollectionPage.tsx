@@ -7,7 +7,7 @@ import { SlidersHorizontal, X, ChevronDown, Grid3X3, Grid2X2 } from 'lucide-reac
 export function CollectionPage() {
   const { category } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { products } = useStore();
+  const { products, siteContent } = useStore();
   const [sortBy, setSortBy] = useState('newest');
   const [gridCols, setGridCols] = useState(4);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -38,7 +38,8 @@ export function CollectionPage() {
 
     // Subcategory filter
     if (selectedSubcategories.length > 0) {
-      result = result.filter(p => selectedSubcategories.includes(p.subcategory));
+      const selectedLower = selectedSubcategories.map(s => s.toLowerCase());
+      result = result.filter(p => selectedLower.includes((p.subcategory || '').toLowerCase()));
     }
     // Fabric filter
     if (selectedFabrics.length > 0) {
@@ -60,7 +61,25 @@ export function CollectionPage() {
     return result;
   }, [categoryFilteredBase, selectedSubcategories, sortBy, selectedFabrics, selectedSeasons, priceRange]);
 
-  const subcategories = [...new Set(categoryFilteredBase.map(p => p.subcategory).filter(Boolean))];
+  const subcategories = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: string[] = [];
+    for (const c of siteContent.categories) {
+      const key = c.name.trim();
+      if (key && !seen.has(key.toLowerCase())) {
+        seen.add(key.toLowerCase());
+        combined.push(key);
+      }
+    }
+    for (const p of categoryFilteredBase) {
+      const key = (p.subcategory || '').trim();
+      if (key && !seen.has(key.toLowerCase())) {
+        seen.add(key.toLowerCase());
+        combined.push(key);
+      }
+    }
+    return combined;
+  }, [siteContent.categories, categoryFilteredBase]);
   const fabrics = [...new Set(categoryFilteredBase.map(p => p.fabric).filter(Boolean))];
   const seasons = [...new Set(categoryFilteredBase.map(p => p.season).filter(Boolean))];
 
@@ -70,8 +89,16 @@ export function CollectionPage() {
 
   const activeSub = urlSub || (selectedSubcategories.length === 1 ? selectedSubcategories[0] : '');
 
+  const matchedCategory = useMemo(() => {
+    if (!activeSub) return undefined;
+    const lower = activeSub.toLowerCase();
+    return siteContent.categories.find(
+      c => c.name.toLowerCase() === lower || c.navLabel.toLowerCase() === lower
+    );
+  }, [activeSub, siteContent.categories]);
+
   const categoryTitle = activeSub
-    ? activeSub
+    ? matchedCategory?.navLabel || activeSub
     : category === 'new'
     ? 'New Arrivals'
     : category === 'sale'
@@ -79,6 +106,7 @@ export function CollectionPage() {
     : 'Menswear Collection';
 
   const heroImage = useMemo(() => {
+    if (matchedCategory?.heroImage) return matchedCategory.heroImage;
     const subLower = activeSub.toLowerCase();
     if (subLower.includes('kurta')) return '/images/hero-kurta.jfif';
     if (subLower.includes('shalwar') || subLower.includes('kameez') || subLower.includes('qameez') || subLower.includes('unstitched')) {
@@ -87,7 +115,7 @@ export function CollectionPage() {
     if (subLower.includes('waistcoat')) return '/images/hero-waistcoat.jfif';
     if (subLower.includes('sherwani') || subLower.includes('formal')) return '/images/hero-sherwani.jfif';
     return '/images/hero.jfif';
-  }, [activeSub]);
+  }, [activeSub, matchedCategory]);
 
   return (
     <div className="pt-24 lg:pt-32">

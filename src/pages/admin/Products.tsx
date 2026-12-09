@@ -1,11 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore, Product } from '../../data/store';
 import { Plus, Search, Edit2, Trash2, ExternalLink, X, Upload, Image as ImageIcon } from 'lucide-react';
-
-const SUBCATEGORIES_BY_CATEGORY: Record<string, string[]> = {
-  Men: ['Kurta', 'Shalwar Kameez', 'Waistcoats', 'Sherwani', 'Unstitched'],
-};
 
 const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Unstitched'];
 
@@ -48,7 +44,7 @@ async function compressImageFile(file: File, maxWidth = 900, maxHeight = 1200, q
 }
 
 export function AdminProducts() {
-  const { products, addProduct, updateProduct, deleteProduct } = useStore();
+  const { products, siteContent, addProduct, updateProduct, deleteProduct } = useStore();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -61,12 +57,30 @@ export function AdminProducts() {
   const [newColorHex, setNewColorHex] = useState('#1B2A4A');
   const [formError, setFormError] = useState('');
 
+  const dynamicSubcategories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const c of siteContent.categories) {
+      if (c.name && !seen.has(c.name.toLowerCase())) {
+        seen.add(c.name.toLowerCase());
+        list.push(c.name);
+      }
+    }
+    for (const p of products) {
+      if (p.subcategory && !seen.has(p.subcategory.toLowerCase())) {
+        seen.add(p.subcategory.toLowerCase());
+        list.push(p.subcategory);
+      }
+    }
+    return list.length > 0 ? list : ['Kurta', 'Shalwar Kameez', 'Waistcoats', 'Sherwani', 'Unstitched'];
+  }, [siteContent.categories, products]);
+
   const [form, setForm] = useState({
     title: '',
     subtitle: '',
     description: '',
     category: 'Men',
-    subcategory: 'Kurta',
+    subcategory: siteContent.categories[0]?.name || 'Kurta',
     fabric: 'Cotton',
     season: 'All',
     price: '',
@@ -96,7 +110,7 @@ export function AdminProducts() {
       subtitle: '',
       description: '',
       category: 'Men',
-      subcategory: 'Kurta',
+      subcategory: dynamicSubcategories[0] || 'Kurta',
       fabric: 'Cotton',
       season: 'All',
       price: '',
@@ -121,7 +135,7 @@ export function AdminProducts() {
       subtitle: p.subtitle,
       description: p.description,
       category: p.category,
-      subcategory: p.subcategory || (SUBCATEGORIES_BY_CATEGORY[p.category]?.[0] ?? 'Kurta'),
+      subcategory: p.subcategory || (dynamicSubcategories[0] ?? 'Kurta'),
       fabric: p.fabric,
       season: p.season,
       price: p.price.toString(),
@@ -138,7 +152,7 @@ export function AdminProducts() {
   };
 
   const handleCategoryChange = (category: string) => {
-    const defaultSub = SUBCATEGORIES_BY_CATEGORY[category]?.[0] || 'Kurta';
+    const defaultSub = dynamicSubcategories[0] || 'Kurta';
     const defaultSizes = ['S', 'M', 'L', 'XL', 'XXL'];
     setForm(prev => ({
       ...prev,
@@ -326,11 +340,9 @@ export function AdminProducts() {
         </select>
         <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)} className="border border-hairline px-4 py-2.5 text-sm outline-none bg-transparent">
           <option value="all">All Styles</option>
-          <option value="Kurta">Kurta</option>
-          <option value="Shalwar Kameez">Shalwar Kameez</option>
-          <option value="Waistcoats">Waistcoats</option>
-          <option value="Sherwani">Sherwani</option>
-          <option value="Unstitched">Unstitched</option>
+          {dynamicSubcategories.map(sub => (
+            <option key={sub} value={sub}>{sub}</option>
+          ))}
         </select>
       </div>
 
@@ -480,7 +492,7 @@ export function AdminProducts() {
                     onChange={e => setForm({ ...form, subcategory: e.target.value })}
                     className="w-full border border-hairline px-3 py-2.5 text-sm outline-none bg-transparent"
                   >
-                    {(SUBCATEGORIES_BY_CATEGORY[form.category] || ['Kurta', 'Unstitched']).map(sub => (
+                    {dynamicSubcategories.map(sub => (
                       <option key={sub} value={sub}>{sub}</option>
                     ))}
                   </select>

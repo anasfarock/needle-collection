@@ -18,6 +18,9 @@ export function HomePage() {
   const uspBlock = getBlock('6');
   const newsletterBlock = getBlock('7');
 
+  const homeCategories = siteContent.categories.filter(c => c.showOnHome);
+  const essentialCategories = siteContent.categories.filter(c => c.showInEssentials);
+
   return (
     <div>
       {/* Hero */}
@@ -63,54 +66,109 @@ export function HomePage() {
       )}
 
       {/* Category Tiles — Menswear Signatures */}
-      {(!gridBlock || gridBlock.visible) && (
+      {(!gridBlock || gridBlock.visible) && homeCategories.length > 0 && (
         <section className="max-w-[1440px] mx-auto px-6 lg:px-16 py-24 lg:py-32">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6">
-            {/* Kurtas & Shalwar Kameez — Large */}
-            <Link to="/collections/men?sub=Kurta" className="group relative overflow-hidden block md:col-span-7 aspect-[4/5] md:aspect-auto">
-              <img
-                src="/images/img-kurta.jfif"
-                alt="Kurtas & Shalwar Kameez"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-              <div className="absolute bottom-0 left-0 p-6 lg:p-8">
-                <h3 className="font-display text-3xl lg:text-4xl text-ivory mb-1">Kurtas & Shalwar Kameez</h3>
-                <p className="text-ivory/70 text-sm">Egyptian Cotton · Wash & Wear · Winter Khaddar</p>
-                <span className="inline-flex items-center gap-2 mt-4 text-[11px] uppercase tracking-[0.15em] text-ivory group-hover:gap-3 transition-all">
-                  Explore <ArrowRight size={12} />
-                </span>
-              </div>
-            </Link>
+          {homeCategories.length >= 3 ? (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6">
+                {/* Primary Featured Category — Large */}
+                <Link
+                  to={`/collections/men?sub=${encodeURIComponent(homeCategories[0].name)}`}
+                  className="group relative overflow-hidden block md:col-span-7 aspect-[4/5] md:aspect-auto"
+                >
+                  <img
+                    src={homeCategories[0].cardImage || '/images/img-kurta.jfif'}
+                    alt={homeCategories[0].homeTitle || homeCategories[0].navLabel}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
+                  <div className="absolute bottom-0 left-0 p-6 lg:p-8">
+                    <h3 className="font-display text-3xl lg:text-4xl text-ivory mb-1">
+                      {homeCategories[0].homeTitle || homeCategories[0].navLabel}
+                    </h3>
+                    {homeCategories[0].tagline && (
+                      <p className="text-ivory/70 text-sm">{homeCategories[0].tagline}</p>
+                    )}
+                    <span className="inline-flex items-center gap-2 mt-4 text-[11px] uppercase tracking-[0.15em] text-ivory group-hover:gap-3 transition-all">
+                      Explore <ArrowRight size={12} />
+                    </span>
+                  </div>
+                </Link>
 
-            {/* Waistcoats + Sherwani stacked */}
-            <div className="md:col-span-5 grid grid-cols-2 md:grid-cols-1 gap-4 lg:gap-6">
-              <Link to="/collections/men?sub=Waistcoats" className="group relative overflow-hidden block aspect-[4/3] md:aspect-auto md:flex-1">
-                <img
-                  src="/images/img-waistcoat.jfif"
-                  alt="Tailored Waistcoats"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-                <div className="absolute bottom-0 left-0 p-6">
-                  <h3 className="font-display text-2xl lg:text-3xl text-ivory mb-1">Waistcoats</h3>
-                  <p className="text-ivory/70 text-sm">Structured Formal Layering</p>
+                {/* Stacked Secondary Categories */}
+                <div className="md:col-span-5 grid grid-cols-2 md:grid-cols-1 gap-4 lg:gap-6">
+                  {homeCategories.slice(1, 3).map(cat => (
+                    <Link
+                      key={cat.id}
+                      to={`/collections/men?sub=${encodeURIComponent(cat.name)}`}
+                      className="group relative overflow-hidden block aspect-[4/3] md:aspect-auto md:flex-1"
+                    >
+                      <img
+                        src={cat.cardImage || '/images/img-waistcoat.jfif'}
+                        alt={cat.homeTitle || cat.navLabel}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
+                      <div className="absolute bottom-0 left-0 p-6">
+                        <h3 className="font-display text-2xl lg:text-3xl text-ivory mb-1">
+                          {cat.homeTitle || cat.navLabel}
+                        </h3>
+                        {cat.tagline && <p className="text-ivory/70 text-sm">{cat.tagline}</p>}
+                      </div>
+                    </Link>
+                  ))}
                 </div>
-              </Link>
-              <Link to="/collections/men?sub=Sherwani" className="group relative overflow-hidden block aspect-[4/3] md:aspect-auto md:flex-1">
-                <img
-                  src="/images/img-sherwani.jfif"
-                  alt="Sherwani & Groomswear"
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
-                <div className="absolute bottom-0 left-0 p-6">
-                  <h3 className="font-display text-2xl lg:text-3xl text-ivory mb-1">Sherwani & Formal</h3>
-                  <p className="text-ivory/70 text-sm">Bespoke Groomswear & Festive</p>
+              </div>
+
+              {homeCategories.length > 3 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 mt-6">
+                  {homeCategories.slice(3).map(cat => (
+                    <Link
+                      key={cat.id}
+                      to={`/collections/men?sub=${encodeURIComponent(cat.name)}`}
+                      className="group relative overflow-hidden block aspect-[4/3]"
+                    >
+                      <img
+                        src={cat.cardImage || '/images/img-kurta.jfif'}
+                        alt={cat.homeTitle || cat.navLabel}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
+                      <div className="absolute bottom-0 left-0 p-6">
+                        <h3 className="font-display text-2xl text-ivory mb-1">
+                          {cat.homeTitle || cat.navLabel}
+                        </h3>
+                        {cat.tagline && <p className="text-ivory/70 text-sm">{cat.tagline}</p>}
+                      </div>
+                    </Link>
+                  ))}
                 </div>
-              </Link>
+              )}
+            </>
+          ) : (
+            <div className={`grid grid-cols-1 ${homeCategories.length === 2 ? 'md:grid-cols-2' : ''} gap-6`}>
+              {homeCategories.map(cat => (
+                <Link
+                  key={cat.id}
+                  to={`/collections/men?sub=${encodeURIComponent(cat.name)}`}
+                  className="group relative overflow-hidden block aspect-[4/3]"
+                >
+                  <img
+                    src={cat.cardImage || '/images/img-kurta.jfif'}
+                    alt={cat.homeTitle || cat.navLabel}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent to-transparent" />
+                  <div className="absolute bottom-0 left-0 p-6 lg:p-8">
+                    <h3 className="font-display text-3xl text-ivory mb-1">
+                      {cat.homeTitle || cat.navLabel}
+                    </h3>
+                    {cat.tagline && <p className="text-ivory/70 text-sm">{cat.tagline}</p>}
+                  </div>
+                </Link>
+              ))}
             </div>
-          </div>
+          )}
         </section>
       )}
 
@@ -170,30 +228,34 @@ export function HomePage() {
       )}
 
       {/* Men's Featured Section */}
-      <section className="max-w-[1440px] mx-auto px-6 lg:px-16 py-24 lg:py-32">
-        <div className="text-center mb-12">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-brass mb-2">Signature Pieces</p>
-          <h2 className="font-display text-4xl lg:text-5xl mb-4">The Essentials</h2>
-          <p className="text-stone max-w-lg mx-auto">
-            Timeless silhouettes in premium fabrics — every man's wardrobe deserves these foundations.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            { title: 'Classic Kurta', desc: 'Premium cotton, everyday elegance', img: '/images/ess-kurta.jfif', link: '/collections/men?sub=Kurta' },
-            { title: 'Shalwar Kameez', desc: 'Wash & wear, wrinkle-resistant', img: '/images/ess-qameez.jfif', link: '/collections/men?sub=Shalwar%20Kameez' },
-            { title: 'Waistcoats', desc: 'Layered sophistication', img: '/images/ess-waistcoats.jfif', link: '/collections/men?sub=Waistcoats' },
-          ].map((item, i) => (
-            <Link key={i} to={item.link} className="group">
-              <div className="aspect-[3/4] overflow-hidden bg-parchment mb-4">
-                <img src={item.img} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              </div>
-              <h3 className="font-display text-2xl mb-1 group-hover:text-oxblood transition-colors">{item.title}</h3>
-              <p className="text-sm text-stone">{item.desc}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {essentialCategories.length > 0 && (
+        <section className="max-w-[1440px] mx-auto px-6 lg:px-16 py-24 lg:py-32">
+          <div className="text-center mb-12">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-brass mb-2">Signature Pieces</p>
+            <h2 className="font-display text-4xl lg:text-5xl mb-4">The Essentials</h2>
+            <p className="text-stone max-w-lg mx-auto">
+              Timeless silhouettes in premium fabrics — every man's wardrobe deserves these foundations.
+            </p>
+          </div>
+          <div className={`grid grid-cols-1 ${essentialCategories.length >= 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'} gap-6`}>
+            {essentialCategories.map(cat => (
+              <Link key={cat.id} to={`/collections/men?sub=${encodeURIComponent(cat.name)}`} className="group">
+                <div className="aspect-[3/4] overflow-hidden bg-parchment mb-4">
+                  <img
+                    src={cat.essentialImage || cat.cardImage || '/images/ess-kurta.jfif'}
+                    alt={cat.essentialTitle || cat.navLabel}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <h3 className="font-display text-2xl mb-1 group-hover:text-oxblood transition-colors">
+                  {cat.essentialTitle || cat.navLabel}
+                </h3>
+                <p className="text-sm text-stone">{cat.essentialDesc || cat.tagline}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Sale Section */}
       {(!saleBlock || saleBlock.visible) && (

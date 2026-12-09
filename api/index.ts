@@ -82,9 +82,58 @@ export interface BannerItemData {
   active: boolean;
 }
 
+export interface FaqItemData {
+  id: string;
+  category: string;
+  question: string;
+  answer: string;
+  linkLabel?: string;
+  linkUrl?: string;
+}
+
+export interface ContactInfoData {
+  whatsappNumber: string;
+  whatsappSubtext: string;
+  email: string;
+  emailSubtext: string;
+  hoursDays: string;
+  hoursTime: string;
+  studioLocation: string;
+  studioSubtext: string;
+  pageTitle: string;
+  pageSubtitle: string;
+}
+
+export interface CategoryChildLinkData {
+  id: string;
+  label: string;
+  path?: string;
+}
+
+export interface StoreCategoryData {
+  id: string;
+  name: string;
+  navLabel: string;
+  homeTitle?: string;
+  tagline: string;
+  cardImage: string;
+  heroImage: string;
+  essentialTitle?: string;
+  essentialDesc?: string;
+  essentialImage?: string;
+  showInHeader: boolean;
+  showInFooter: boolean;
+  showOnHome: boolean;
+  showInEssentials: boolean;
+  subLinks: CategoryChildLinkData[];
+}
+
 export interface SiteContentData {
   blocks: ContentBlockData[];
   banners: BannerItemData[];
+  faqs: FaqItemData[];
+  contactInfo: ContactInfoData;
+  categories: StoreCategoryData[];
 }
 
 export interface AdminAccount {
@@ -93,6 +142,18 @@ export interface AdminAccount {
   name: string;
   role: string;
   passwordHash: string;
+}
+
+export interface ContactMessageData {
+  id: string;
+  topic: string;
+  name: string;
+  email: string;
+  phone?: string;
+  orderNumber?: string;
+  message: string;
+  status: string;
+  createdAt: string;
 }
 
 export const DEFAULT_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@needlecollection.com').trim().toLowerCase();
@@ -144,6 +205,214 @@ export const defaultBanners: BannerItemData[] = [
   { id: 'b3', text: 'New Kurta Collection 2026', active: true },
   { id: 'b4', text: 'Premium Shalwar Kameez', active: true },
   { id: 'b5', text: 'Easy Returns Within 7 Days', active: true },
+];
+
+export const defaultFaqs: FaqItemData[] = [
+  {
+    id: 'faq-1',
+    category: 'Orders & Payments',
+    question: 'Do you offer Cash on Delivery (COD) across Pakistan?',
+    answer:
+      'Yes. Cash on Delivery is available in all major cities and districts nationwide. Once placed, COD orders receive a brief phone or WhatsApp confirmation prior to dispatch.',
+  },
+  {
+    id: 'faq-2',
+    category: 'Orders & Payments',
+    question: 'Which digital and bank payment methods do you accept?',
+    answer:
+      'In addition to Cash on Delivery, you can pay at checkout using JazzCash, Easypaisa, Visa/Mastercard debit or credit cards, and direct bank transfer.',
+  },
+  {
+    id: 'faq-3',
+    category: 'Orders & Payments',
+    question: 'Can I modify my size or cancel an order after placing it?',
+    answer:
+      'If your parcel has not left our Lahore atelier yet (typically within 3 hours of confirmation), our concierge can update the size, shipping address, or cancel the order immediately on WhatsApp.',
+    linkLabel: 'Track Order Status',
+    linkUrl: '/track-order',
+  },
+  {
+    id: 'faq-4',
+    category: 'Sizing, Fabrics & Tailoring',
+    question: 'How do I pick the right Kurta or Shalwar Kameez size?',
+    answer:
+      'Measure a well-fitting kurta you already own across the chest (1 inch below the armhole) and compare it to our garment measurements table. Our cuts carry balanced Pakistani menswear ease across S through XXL.',
+    linkLabel: 'Open Size Guide',
+    linkUrl: '/size-guide',
+  },
+  {
+    id: 'faq-5',
+    category: 'Sizing, Fabrics & Tailoring',
+    question: 'Do your Cotton and Khaddar fabrics shrink after washing?',
+    answer:
+      'Natural pure Egyptian cotton, linen, and winter khaddar can settle by up to 0.5 inches on the first cold wash. Wash in cool water with mild detergent and hang dry in shade. Wash & Wear and Spun Boski finishes do not shrink.',
+  },
+  {
+    id: 'faq-6',
+    category: 'Sizing, Fabrics & Tailoring',
+    question: 'Should I size up for Waistcoats or Sherwanis worn over a Kurta?',
+    answer:
+      'No need to size up. Waistcoats, Imperial Prince Coats, and Sherwanis are already drafted with internal allowance to layer smoothly over a matching-size Needle Collection kurta or kameez.',
+  },
+  {
+    id: 'faq-7',
+    category: 'Sizing, Fabrics & Tailoring',
+    question: 'How many meters come in an Unstitched fabric suit?',
+    answer:
+      'Double-width (56-inch arz) unstitched suits include 4.5 meters, while traditional single-width (36-inch arz) fabrics such as fine cotton and boski include 7 meters — enough for any size through XXL.',
+  },
+  {
+    id: 'faq-8',
+    category: 'Shipping & Delivery',
+    question: 'When do I qualify for free nationwide delivery?',
+    answer:
+      'All orders of Rs. 3,000 or above automatically receive Free Delivery across Pakistan. Orders below Rs. 3,000 carry a flat Rs. 200 courier fee.',
+    linkLabel: 'See Delivery Schedule',
+    linkUrl: '/shipping-returns',
+  },
+  {
+    id: 'faq-9',
+    category: 'Shipping & Delivery',
+    question: 'How long will delivery take to reach my city?',
+    answer:
+      'Lahore, Karachi, Islamabad, and Rawalpindi arrive in 2–3 working days. Other Punjab & KP cities take 3–4 working days, and Sindh, Balochistan, or Northern Areas take 4–5 working days.',
+  },
+  {
+    id: 'faq-10',
+    category: 'Shipping & Delivery',
+    question: 'How can I check where my order currently is?',
+    answer:
+      'Visit our Track Order page and enter your Order Number (e.g., NC-2026-1024) to view live progress from confirmation through packing, courier handoff, and delivery.',
+    linkLabel: 'Track Your Order',
+    linkUrl: '/track-order',
+  },
+  {
+    id: 'faq-11',
+    category: 'Returns, Exchanges & Garment Care',
+    question: 'What is your return and size exchange policy?',
+    answer:
+      'You may request an exchange or return within 7 calendar days of receiving your order, provided the garment is unworn, unwashed, and has all original tags and packaging intact.',
+    linkLabel: 'Full Return Policy',
+    linkUrl: '/shipping-returns',
+  },
+  {
+    id: 'faq-12',
+    category: 'Returns, Exchanges & Garment Care',
+    question: 'How should I care for Boski, Embroidered Kurtas, and Velvet Prince Coats?',
+    answer:
+      'Dry clean only for Sherwanis, Velvet Prince Coats, Spun Boski, and embroidered tilla/dabka pieces. For daily cotton and wash & wear kurtas, cold gentle machine or hand wash and warm steam press on the reverse side.',
+  },
+];
+
+export const defaultContactInfo: ContactInfoData = {
+  whatsappNumber: '+92 355 6491100',
+  whatsappSubtext: 'Fastest response for size advice & order status.',
+  email: 'concierge@needlecollection.com',
+  emailSubtext: 'Replies within 1 business day.',
+  hoursDays: 'Monday – Saturday',
+  hoursTime: '10:00 AM – 8:00 PM PKT',
+  studioLocation: 'Gulberg III, Lahore',
+  studioSubtext: 'Nationwide courier dispatch across Pakistan.',
+  pageTitle: 'Contact Us',
+  pageSubtitle:
+    'Speak directly with our tailoring advisors and customer care team for sizing advice, order updates, or bespoke wedding consultations.',
+};
+
+export const defaultCategories: StoreCategoryData[] = [
+  {
+    id: 'cat-kurta',
+    name: 'Kurta',
+    navLabel: 'Kurtas',
+    homeTitle: 'Kurtas & Shalwar Kameez',
+    tagline: 'Egyptian Cotton · Wash & Wear · Winter Khaddar',
+    cardImage: '/images/img-kurta.jfif',
+    heroImage: '/images/hero-kurta.jfif',
+    essentialTitle: 'Classic Kurta',
+    essentialDesc: 'Premium cotton, everyday elegance',
+    essentialImage: '/images/ess-kurta.jfif',
+    showInHeader: true,
+    showInFooter: true,
+    showOnHome: true,
+    showInEssentials: true,
+    subLinks: [
+      { id: 'sub-1', label: 'Cotton Kurtas', path: '/collections/men?sub=Kurta' },
+      { id: 'sub-2', label: 'Winter Khaddar', path: '/collections/men?sub=Kurta' },
+      { id: 'sub-3', label: 'Waistcoats', path: '/collections/men?sub=Waistcoats' },
+    ],
+  },
+  {
+    id: 'cat-shalwar-kameez',
+    name: 'Shalwar Kameez',
+    navLabel: 'Shalwar Kameez',
+    homeTitle: 'Shalwar Kameez',
+    tagline: 'Wash & Wear · Spun Boski & Silk',
+    cardImage: '/images/img-qameez.jfif',
+    heroImage: '/images/hero-shalwarqameez.jfif',
+    essentialTitle: 'Shalwar Kameez',
+    essentialDesc: 'Wash & wear, wrinkle-resistant',
+    essentialImage: '/images/ess-qameez.jfif',
+    showInHeader: true,
+    showInFooter: true,
+    showOnHome: false,
+    showInEssentials: true,
+    subLinks: [
+      { id: 'sub-4', label: 'Wash & Wear', path: '/collections/men?sub=Shalwar%20Kameez' },
+      { id: 'sub-5', label: 'Boski & Silk', path: '/collections/men?sub=Shalwar%20Kameez' },
+      { id: 'sub-6', label: 'Sherwani & Formal', path: '/collections/men?sub=Sherwani' },
+      { id: 'sub-7', label: 'Unstitched', path: '/collections/men?sub=Unstitched' },
+    ],
+  },
+  {
+    id: 'cat-waistcoats',
+    name: 'Waistcoats',
+    navLabel: 'Waistcoats',
+    homeTitle: 'Waistcoats',
+    tagline: 'Structured Formal Layering',
+    cardImage: '/images/img-waistcoat.jfif',
+    heroImage: '/images/hero-waistcoat.jfif',
+    essentialTitle: 'Waistcoats',
+    essentialDesc: 'Layered sophistication',
+    essentialImage: '/images/ess-waistcoats.jfif',
+    showInHeader: false,
+    showInFooter: true,
+    showOnHome: true,
+    showInEssentials: true,
+    subLinks: [],
+  },
+  {
+    id: 'cat-sherwani',
+    name: 'Sherwani',
+    navLabel: 'Sherwani & Formal',
+    homeTitle: 'Sherwani & Formal',
+    tagline: 'Bespoke Groomswear & Festive',
+    cardImage: '/images/img-sherwani.jfif',
+    heroImage: '/images/hero-sherwani.jfif',
+    essentialTitle: 'Sherwani',
+    essentialDesc: 'Regal wedding attire',
+    essentialImage: '/images/ess-sherwani.jfif',
+    showInHeader: false,
+    showInFooter: true,
+    showOnHome: true,
+    showInEssentials: false,
+    subLinks: [],
+  },
+  {
+    id: 'cat-unstitched',
+    name: 'Unstitched',
+    navLabel: 'Unstitched',
+    homeTitle: 'Unstitched Suits',
+    tagline: 'Egyptian Cotton & Boski Fabric Cuts',
+    cardImage: '/images/img-qameez.jfif',
+    heroImage: '/images/hero-shalwarqameez.jfif',
+    essentialTitle: 'Unstitched',
+    essentialDesc: 'Generous 4.5m & 7m cuts',
+    essentialImage: '/images/ess-qameez.jfif',
+    showInHeader: false,
+    showInFooter: false,
+    showOnHome: false,
+    showInEssentials: false,
+    subLinks: [],
+  },
 ];
 
 // ============================================================================
@@ -232,6 +501,7 @@ interface LocalDatabaseSchema {
   customers: CustomerData[];
   orders: OrderData[];
   content: SiteContentData;
+  messages?: ContactMessageData[];
 }
 
 const globalForDb = globalThis as unknown as {
@@ -303,6 +573,9 @@ function createInitialLocalDb(): LocalDatabaseSchema {
     content: {
       blocks: structuredClone(defaultBlocks),
       banners: structuredClone(defaultBanners),
+      faqs: structuredClone(defaultFaqs),
+      contactInfo: structuredClone(defaultContactInfo),
+      categories: structuredClone(defaultCategories),
     },
   };
 }
@@ -439,8 +712,29 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
       "id" TEXT NOT NULL DEFAULT 'default',
       "blocks" JSONB NOT NULL,
       "banners" JSONB NOT NULL,
+      "faqs" JSONB,
+      "contactInfo" JSONB,
+      "categories" JSONB,
       "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "SiteContent_pkey" PRIMARY KEY ("id")
+    );
+  `);
+  await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "faqs" JSONB;`);
+  await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "contactInfo" JSONB;`);
+  await prisma.$executeRawUnsafe(`ALTER TABLE "SiteContent" ADD COLUMN IF NOT EXISTS "categories" JSONB;`);
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "ContactMessage" (
+      "id" TEXT NOT NULL,
+      "topic" TEXT NOT NULL DEFAULT 'General Inquiry',
+      "name" TEXT NOT NULL,
+      "email" TEXT NOT NULL,
+      "phone" TEXT,
+      "orderNumber" TEXT,
+      "message" TEXT NOT NULL,
+      "status" TEXT NOT NULL DEFAULT 'new',
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "ContactMessage_pkey" PRIMARY KEY ("id")
     );
   `);
 
@@ -465,6 +759,9 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
         id: 'default',
         blocks: defaultBlocks as any,
         banners: defaultBanners as any,
+        faqs: defaultFaqs as any,
+        contactInfo: defaultContactInfo as any,
+        categories: defaultCategories as any,
       },
     });
   }
@@ -777,27 +1074,27 @@ export const db = {
 
         const customerRow = existingCustomer
           ? await prisma.customer.update({
-              where: { id: existingCustomer.id },
-              data: {
-                name: orderInput.customer.name,
-                email: orderInput.customer.email || existingCustomer.email,
-                city: orderInput.customer.city || existingCustomer.city,
-                totalOrders: { increment: 1 },
-                totalSpent: { increment: orderInput.total },
-                lastOrderAt: nowIso.split('T')[0],
-              },
-            })
+            where: { id: existingCustomer.id },
+            data: {
+              name: orderInput.customer.name,
+              email: orderInput.customer.email || existingCustomer.email,
+              city: orderInput.customer.city || existingCustomer.city,
+              totalOrders: { increment: 1 },
+              totalSpent: { increment: orderInput.total },
+              lastOrderAt: nowIso.split('T')[0],
+            },
+          })
           : await prisma.customer.create({
-              data: {
-                name: orderInput.customer.name,
-                phone: orderInput.customer.phone,
-                email: orderInput.customer.email || null,
-                city: orderInput.customer.city || null,
-                totalOrders: 1,
-                totalSpent: orderInput.total,
-                lastOrderAt: nowIso.split('T')[0],
-              },
-            });
+            data: {
+              name: orderInput.customer.name,
+              phone: orderInput.customer.phone,
+              email: orderInput.customer.email || null,
+              city: orderInput.customer.city || null,
+              totalOrders: 1,
+              totalSpent: orderInput.total,
+              lastOrderAt: nowIso.split('T')[0],
+            },
+          });
 
         for (const item of orderInput.items) {
           if (item.product?.id) {
@@ -946,13 +1243,31 @@ export const db = {
           return {
             blocks: Array.isArray(record.blocks) ? (record.blocks as unknown as ContentBlockData[]) : defaultBlocks,
             banners: Array.isArray(record.banners) ? (record.banners as unknown as BannerItemData[]) : defaultBanners,
+            faqs: Array.isArray(record.faqs) ? (record.faqs as unknown as FaqItemData[]) : defaultFaqs,
+            contactInfo: {
+              ...defaultContactInfo,
+              ...(record.contactInfo && typeof record.contactInfo === 'object' ? (record.contactInfo as Partial<ContactInfoData>) : {}),
+            },
+            categories: Array.isArray((record as any).categories)
+              ? ((record as any).categories as StoreCategoryData[])
+              : defaultCategories,
           };
         }
       } catch (err) {
         console.warn('Prisma getContent failed, falling back to local DB:', err);
       }
     }
-    return readLocalDb().content;
+    const localContent = readLocalDb().content;
+    return {
+      blocks: Array.isArray(localContent.blocks) ? localContent.blocks : defaultBlocks,
+      banners: Array.isArray(localContent.banners) ? localContent.banners : defaultBanners,
+      faqs: Array.isArray(localContent.faqs) ? localContent.faqs : defaultFaqs,
+      contactInfo: {
+        ...defaultContactInfo,
+        ...(localContent.contactInfo || {}),
+      },
+      categories: Array.isArray(localContent.categories) ? localContent.categories : defaultCategories,
+    };
   },
 
   async updateContent(content: Partial<SiteContentData>): Promise<SiteContentData> {
@@ -963,14 +1278,62 @@ export const db = {
         const existing = await prisma.siteContent.findUnique({ where: { id: 'default' } });
         const nextBlocks = content.blocks ?? (existing?.blocks as any) ?? defaultBlocks;
         const nextBanners = content.banners ?? (existing?.banners as any) ?? defaultBanners;
+        const nextFaqs = content.faqs ?? (Array.isArray(existing?.faqs) ? existing?.faqs : defaultFaqs);
+        const prevCategories: StoreCategoryData[] = Array.isArray((existing as any)?.categories)
+          ? ((existing as any).categories as StoreCategoryData[])
+          : defaultCategories;
+        const nextCategories: StoreCategoryData[] = content.categories ?? prevCategories;
+
+        // If an existing category changed its name, keep existing products linked cleanly
+        if (Array.isArray(content.categories)) {
+          for (const nextCat of content.categories) {
+            const oldCat = prevCategories.find(c => c.id === nextCat.id);
+            if (oldCat && oldCat.name && nextCat.name && oldCat.name !== nextCat.name) {
+              await prisma.product.updateMany({
+                where: { subcategory: oldCat.name },
+                data: { subcategory: nextCat.name },
+              });
+            }
+          }
+        }
+
+        const existingContact = existing?.contactInfo && typeof existing.contactInfo === 'object'
+          ? (existing.contactInfo as Partial<ContactInfoData>)
+          : {};
+        const nextContactInfo: ContactInfoData = {
+          ...defaultContactInfo,
+          ...existingContact,
+          ...(content.contactInfo || {}),
+        };
         const updated = await prisma.siteContent.upsert({
           where: { id: 'default' },
-          create: { id: 'default', blocks: nextBlocks, banners: nextBanners },
-          update: { blocks: nextBlocks, banners: nextBanners },
+          create: {
+            id: 'default',
+            blocks: nextBlocks,
+            banners: nextBanners,
+            faqs: nextFaqs as any,
+            contactInfo: nextContactInfo as any,
+            categories: nextCategories as any,
+          },
+          update: {
+            blocks: nextBlocks,
+            banners: nextBanners,
+            faqs: nextFaqs as any,
+            contactInfo: nextContactInfo as any,
+            categories: nextCategories as any,
+          },
         });
         return {
           blocks: updated.blocks as unknown as ContentBlockData[],
           banners: updated.banners as unknown as BannerItemData[],
+          faqs: Array.isArray(updated.faqs) ? (updated.faqs as unknown as FaqItemData[]) : defaultFaqs,
+          contactInfo: {
+            ...defaultContactInfo,
+            ...(updated.contactInfo && typeof updated.contactInfo === 'object' ? (updated.contactInfo as Partial<ContactInfoData>) : {}),
+          },
+          categories: Array.isArray((updated as any).categories)
+            ? ((updated as any).categories as StoreCategoryData[])
+            : defaultCategories,
         };
       } catch (err) {
         console.warn('Prisma updateContent failed, falling back to local DB:', err);
@@ -978,10 +1341,218 @@ export const db = {
     }
 
     const local = readLocalDb();
+    const prevCategories = Array.isArray(local.content.categories) ? local.content.categories : defaultCategories;
     if (content.blocks) local.content.blocks = content.blocks;
     if (content.banners) local.content.banners = content.banners;
+    if (content.faqs !== undefined) local.content.faqs = content.faqs;
+    if (content.categories !== undefined) {
+      for (const nextCat of content.categories) {
+        const oldCat = prevCategories.find(c => c.id === nextCat.id);
+        if (oldCat && oldCat.name && nextCat.name && oldCat.name !== nextCat.name) {
+          local.products = local.products.map(p =>
+            p.subcategory === oldCat.name ? { ...p, subcategory: nextCat.name } : p
+          );
+        }
+      }
+      local.content.categories = content.categories;
+    }
+    if (content.contactInfo) {
+      local.content.contactInfo = {
+        ...defaultContactInfo,
+        ...(local.content.contactInfo || {}),
+        ...content.contactInfo,
+      };
+    }
     writeLocalDb(local);
-    return local.content;
+    return {
+      blocks: local.content.blocks,
+      banners: local.content.banners,
+      faqs: Array.isArray(local.content.faqs) ? local.content.faqs : defaultFaqs,
+      contactInfo: {
+        ...defaultContactInfo,
+        ...(local.content.contactInfo || {}),
+      },
+      categories: Array.isArray(local.content.categories) ? local.content.categories : defaultCategories,
+    };
+  },
+
+  async trackOrder(orderNumber: string, phone?: string): Promise<OrderData | null> {
+    const normalizedOrder = orderNumber.trim().toUpperCase();
+    if (!normalizedOrder) return null;
+
+    const normalizePhoneDigits = (val?: string) => {
+      const digits = (val || '').replace(/\D/g, '');
+      return digits.length >= 9 ? digits.slice(-10) : digits;
+    };
+    const requestedPhone = normalizePhoneDigits(phone);
+
+    const matchesPhone = (order: OrderData) => {
+      if (!requestedPhone) return true;
+      const custDigits = normalizePhoneDigits(order.customer?.phone);
+      const shipDigits = normalizePhoneDigits(order.shippingAddress?.phone);
+      return custDigits === requestedPhone || shipDigits === requestedPhone;
+    };
+
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        const row = await prisma.order.findFirst({
+          where: {
+            orderNumber: { equals: normalizedOrder, mode: 'insensitive' },
+          },
+          include: { customer: true },
+        });
+        if (row) {
+          const mapped = mapPrismaOrder(row);
+          return matchesPhone(mapped) ? mapped : null;
+        }
+        return null;
+      } catch (err) {
+        console.warn('Prisma trackOrder failed, falling back to local DB:', err);
+      }
+    }
+
+    const local = readLocalDb();
+    const found = local.orders.find(
+      o => o.orderNumber.trim().toUpperCase() === normalizedOrder
+    );
+    if (!found) return null;
+    return matchesPhone(found) ? found : null;
+  },
+
+  async createContactMessage(input: {
+    topic?: string;
+    name: string;
+    email: string;
+    phone?: string;
+    orderNumber?: string;
+    message: string;
+  }): Promise<ContactMessageData> {
+    const nowIso = new Date().toISOString();
+    const record: ContactMessageData = {
+      id: `msg-${Date.now()}`,
+      topic: input.topic || 'General Inquiry',
+      name: input.name.trim(),
+      email: input.email.trim(),
+      phone: input.phone?.trim() || undefined,
+      orderNumber: input.orderNumber?.trim() || undefined,
+      message: input.message.trim(),
+      status: 'new',
+      createdAt: nowIso,
+    };
+
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        const created = await prisma.contactMessage.create({
+          data: {
+            topic: record.topic,
+            name: record.name,
+            email: record.email,
+            phone: record.phone ?? null,
+            orderNumber: record.orderNumber ?? null,
+            message: record.message,
+            status: 'new',
+          },
+        });
+        return {
+          id: created.id,
+          topic: created.topic,
+          name: created.name,
+          email: created.email,
+          phone: created.phone || undefined,
+          orderNumber: created.orderNumber || undefined,
+          message: created.message,
+          status: created.status,
+          createdAt: created.createdAt instanceof Date ? created.createdAt.toISOString() : nowIso,
+        };
+      } catch (err) {
+        console.warn('Prisma createContactMessage failed, falling back to local DB:', err);
+      }
+    }
+
+    const local = readLocalDb();
+    local.messages = local.messages || [];
+    local.messages.unshift(record);
+    writeLocalDb(local);
+    return record;
+  },
+
+  async getContactMessages(): Promise<ContactMessageData[]> {
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        const rows = await prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' } });
+        return rows.map(row => ({
+          id: row.id,
+          topic: row.topic,
+          name: row.name,
+          email: row.email,
+          phone: row.phone || undefined,
+          orderNumber: row.orderNumber || undefined,
+          message: row.message,
+          status: row.status,
+          createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+        }));
+      } catch (err) {
+        console.warn('Prisma getContactMessages failed, falling back to local DB:', err);
+      }
+    }
+    return readLocalDb().messages || [];
+  },
+
+  async updateContactMessageStatus(id: string, status: string): Promise<ContactMessageData | null> {
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        const updated = await prisma.contactMessage.update({
+          where: { id },
+          data: { status },
+        });
+        return {
+          id: updated.id,
+          topic: updated.topic,
+          name: updated.name,
+          email: updated.email,
+          phone: updated.phone || undefined,
+          orderNumber: updated.orderNumber || undefined,
+          message: updated.message,
+          status: updated.status,
+          createdAt: updated.createdAt instanceof Date ? updated.createdAt.toISOString() : String(updated.createdAt),
+        };
+      } catch (err) {
+        console.warn('Prisma updateContactMessageStatus failed, falling back to local DB:', err);
+      }
+    }
+    const local = readLocalDb();
+    local.messages = local.messages || [];
+    const idx = local.messages.findIndex(m => m.id === id);
+    if (idx === -1) return null;
+    local.messages[idx].status = status;
+    writeLocalDb(local);
+    return local.messages[idx];
+  },
+
+  async deleteContactMessage(id: string): Promise<boolean> {
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        await prisma.contactMessage.delete({ where: { id } });
+        return true;
+      } catch (err) {
+        console.warn('Prisma deleteContactMessage failed, falling back to local DB:', err);
+      }
+    }
+    const local = readLocalDb();
+    const prevLen = (local.messages || []).length;
+    local.messages = (local.messages || []).filter(m => m.id !== id);
+    writeLocalDb(local);
+    return local.messages.length < prevLen;
   },
 };
 
@@ -1301,6 +1872,38 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }
 
     // 6. Orders endpoints
+    if (pathname === '/api/orders/track' && method === 'GET') {
+      const parsed = new URL(req.url || '/api/orders/track', 'http://localhost');
+      const orderNumber = parsed.searchParams.get('orderNumber') || '';
+      const phone = parsed.searchParams.get('phone') || '';
+      if (!orderNumber.trim()) {
+        return sendJson(res, 400, { error: 'Please provide your order number.' });
+      }
+      const order = await db.trackOrder(orderNumber, phone || undefined);
+      if (!order) {
+        return sendJson(res, 404, { error: 'No matching order found. Please check your order number and phone number.' });
+      }
+      return sendJson(res, 200, {
+        order: {
+          orderNumber: order.orderNumber,
+          status: order.status,
+          paymentStatus: order.paymentStatus,
+          paymentMethod: order.paymentMethod,
+          subtotal: order.subtotal,
+          discount: order.discount,
+          shipping: order.shipping,
+          total: order.total,
+          createdAt: order.createdAt,
+          updatedAt: order.updatedAt,
+          shippingAddress: {
+            city: order.shippingAddress?.city,
+            area: order.shippingAddress?.area,
+          },
+          items: order.items,
+        },
+      });
+    }
+
     if (pathname === '/api/orders' && method === 'GET') {
       const orders = await db.getOrders();
       return sendJson(res, 200, { orders });
@@ -1350,6 +1953,55 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const body = await parseJsonBody(req);
       const content = await db.updateContent(body);
       return sendJson(res, 200, { content });
+    }
+
+    // 9. Contact Inquiries endpoints (Public POST, Admin GET/PATCH/DELETE)
+    if (pathname === '/api/contact' && method === 'GET') {
+      const admin = getAuthenticatedAdmin(req);
+      if (!admin) {
+        return sendJson(res, 401, { error: 'Unauthorized: Admin login required.' });
+      }
+      const inquiries = await db.getContactMessages();
+      return sendJson(res, 200, { inquiries });
+    }
+
+    if (pathname === '/api/contact' && method === 'POST') {
+      const body = await parseJsonBody(req);
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim();
+      const message = String(body.message || '').trim();
+      if (!name || !email || !message) {
+        return sendJson(res, 400, { error: 'Name, email, and message are required.' });
+      }
+      const saved = await db.createContactMessage({
+        topic: String(body.topic || 'General Inquiry'),
+        name,
+        email,
+        phone: body.phone ? String(body.phone) : undefined,
+        orderNumber: body.orderNumber ? String(body.orderNumber) : undefined,
+        message,
+      });
+      return sendJson(res, 201, { inquiry: saved, success: true });
+    }
+
+    const contactMatch = pathname.match(/^\/api\/contact\/([^/]+)$/);
+    if (contactMatch) {
+      const admin = getAuthenticatedAdmin(req);
+      if (!admin) {
+        return sendJson(res, 401, { error: 'Unauthorized: Admin login required.' });
+      }
+      const messageId = decodeURIComponent(contactMatch[1]);
+      if (method === 'PATCH' || method === 'PUT') {
+        const body = await parseJsonBody(req);
+        const updated = await db.updateContactMessageStatus(messageId, String(body.status || 'resolved'));
+        if (!updated) return sendJson(res, 404, { error: 'Inquiry not found.' });
+        return sendJson(res, 200, { inquiry: updated });
+      }
+      if (method === 'DELETE') {
+        const deleted = await db.deleteContactMessage(messageId);
+        if (!deleted) return sendJson(res, 404, { error: 'Inquiry not found.' });
+        return sendJson(res, 200, { success: true });
+      }
     }
 
     return sendJson(res, 404, { error: `API route not found: ${method} ${pathname}` });

@@ -7,6 +7,11 @@ import { CollectionPage } from './pages/CollectionPage';
 import { ProductPage } from './pages/ProductPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
+import { SizeGuidePage } from './pages/SizeGuidePage';
+import { ShippingReturnsPage } from './pages/ShippingReturnsPage';
+import { TrackOrderPage } from './pages/TrackOrderPage';
+import { FaqsPage } from './pages/FaqsPage';
+import { ContactUsPage } from './pages/ContactUsPage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { AdminProducts } from './pages/admin/Products';
 import { AdminOrders } from './pages/admin/Orders';
@@ -27,6 +32,12 @@ export default function App() {
             <Route path="/product/:slug" element={<ProductPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/size-guide" element={<SizeGuidePage />} />
+            <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
+            <Route path="/track-order" element={<TrackOrderPage />} />
+            <Route path="/faqs" element={<FaqsPage />} />
+            <Route path="/contact-us" element={<ContactUsPage />} />
+            <Route path="/contact" element={<ContactUsPage />} />
           </Route>
           
           {/* Admin */}
