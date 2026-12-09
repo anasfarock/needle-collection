@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   useStore,
   Order,
@@ -18,6 +19,7 @@ import {
   XCircle,
   ExternalLink,
   Image as ImageIcon,
+  Building2,
 } from 'lucide-react';
 
 const ORDER_STATUS_OPTIONS: { value: Order['status']; label: string }[] = [
@@ -64,11 +66,17 @@ export function AdminOrders() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="font-display text-3xl mb-1">Orders</h1>
           <p className="text-sm text-stone">{orders.length} total orders</p>
         </div>
+        <Link
+          to="/admin/content?tab=payment"
+          className="inline-flex items-center gap-2 border border-hairline bg-ivory px-4 py-2.5 text-[11px] uppercase tracking-[0.15em] text-ink hover:border-oxblood hover:text-oxblood transition-colors"
+        >
+          <Building2 size={14} /> Edit Bank Payment Details
+        </Link>
       </div>
 
       {/* Filters */}

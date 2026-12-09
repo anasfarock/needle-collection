@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../../data/store';
+import { BankDetailsForm } from '../../components/admin/BankDetailsForm';
 import { Save, Lock, User, Mail, Check, AlertCircle } from 'lucide-react';
 
 export function AdminSettings() {
@@ -40,13 +41,15 @@ export function AdminSettings() {
   };
 
   return (
-    <div className="max-w-2xl">
-      <div className="mb-8">
+    <div className="max-w-5xl space-y-10">
+      <div>
         <h1 className="font-display text-3xl mb-1">Admin Settings</h1>
-        <p className="text-sm text-stone">Manage your administrator profile and login credentials</p>
+        <p className="text-sm text-stone">
+          Manage your administrator login credentials and storefront Bank Transfer payment details
+        </p>
       </div>
 
-      <form onSubmit={handleSaveProfile} className="space-y-6">
+      <form onSubmit={handleSaveProfile} className="max-w-2xl space-y-6">
         <div className="bg-ivory border border-hairline p-6 space-y-5">
           <h2 className="text-sm font-medium uppercase tracking-[0.15em] text-ink flex items-center gap-2">
             <User size={16} className="text-oxblood" /> Account Details
@@ -139,6 +142,16 @@ export function AdminSettings() {
           <Save size={14} /> {saving ? 'Saving...' : 'Save Settings'}
         </button>
       </form>
+
+      <section id="payment-details" className="pt-8 border-t border-hairline">
+        <div className="mb-4">
+          <h2 className="font-display text-2xl mb-1">Store Payment Details</h2>
+          <p className="text-sm text-stone">
+            Update the bank name, account title, account number, and IBAN shown for Bank Transfer orders at checkout.
+          </p>
+        </div>
+        <BankDetailsForm />
+      </section>
     </div>
   );
 }

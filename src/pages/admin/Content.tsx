@@ -1,5 +1,6 @@
 import { useState, useEffect, useId, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { BankDetailsForm } from '../../components/admin/BankDetailsForm';
 import {
   useStore,
   ContentBlock,
@@ -33,7 +34,6 @@ import {
   CheckCircle2,
   X,
   Upload,
-  Building2,
 } from 'lucide-react';
 
 const PRESET_IMAGES = [
@@ -130,10 +130,13 @@ const EMPTY_FAQ_FORM = {
   linkUrl: '',
 };
 
-type AdminTab = 'homepage' | 'categories' | 'banners' | 'faqs' | 'contact' | 'pages';
+type AdminTab = 'homepage' | 'categories' | 'banners' | 'faqs' | 'contact' | 'payment' | 'pages';
+
+const VALID_TABS: AdminTab[] = ['homepage', 'categories', 'banners', 'faqs', 'contact', 'payment', 'pages'];
 
 export function AdminContent() {
   const { siteContent, updateSiteContent } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [blocks, setBlocks] = useState<ContentBlock[]>(siteContent.blocks);
   const [banners, setBanners] = useState<BannerItem[]>(siteContent.banners);
   const [faqs, setFaqs] = useState<FaqItem[]>(siteContent.faqs);
@@ -141,8 +144,34 @@ export function AdminContent() {
   const [bankDetails, setBankDetails] = useState<BankDetails>(siteContent.bankDetails);
   const [categories, setCategories] = useState<StoreCategory[]>(siteContent.categories);
 
+  const initialTabParam = searchParams.get('tab') as AdminTab | null;
   const [editingBlock, setEditingBlock] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTab>('homepage');
+  const [activeTab, setActiveTabState] = useState<AdminTab>(
+    initialTabParam && VALID_TABS.includes(initialTabParam) ? initialTabParam : 'homepage'
+  );
+
+  const setActiveTab = useCallback(
+    (tab: AdminTab) => {
+      setActiveTabState(tab);
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'homepage') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      }, { replace: true });
+    },
+    [setSearchParams]
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as AdminTab | null;
+    if (tabParam && VALID_TABS.includes(tabParam) && tabParam !== activeTab) {
+      setActiveTabState(tabParam);
+    }
+  }, [searchParams, activeTab]);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -340,18 +369,6 @@ export function AdminContent() {
       showNotice('success', 'Contact Us details saved and live across the storefront.');
     } else {
       showNotice('error', res.error || 'Failed to update Contact Us details.');
-    }
-  };
-
-  const handleSaveBankDetails = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    const res = await updateSiteContent({ bankDetails });
-    setSaving(false);
-    if (res.ok) {
-      showNotice('success', 'Bank transfer account details updated for checkout.');
-    } else {
-      showNotice('error', res.error || 'Failed to save bank account details.');
     }
   };
 
@@ -562,7 +579,7 @@ export function AdminContent() {
         <div>
           <h1 className="font-display text-3xl mb-1">Content Manager</h1>
           <p className="text-sm text-stone">
-            Manage homepage sections, announcements, FAQs, and Contact Us details
+            Manage homepage sections, categories, banners, FAQs, Contact Us & payment details
           </p>
         </div>
         <button
@@ -601,7 +618,8 @@ export function AdminContent() {
             { id: 'categories', label: `Categories (${categories.length})` },
             { id: 'banners', label: 'Banners' },
             { id: 'faqs', label: `FAQs (${faqs.length})` },
-            { id: 'contact', label: 'Contact & Bank' },
+            { id: 'contact', label: 'Contact Us' },
+            { id: 'payment', label: 'Payment Details' },
             { id: 'pages', label: 'Help Pages' },
           ] as const
         ).map(tab => {
@@ -1795,104 +1813,6 @@ export function AdminContent() {
             </div>
           </div>
 
-          {/* Bank Transfer Account Details Form */}
-          <form
-            onSubmit={handleSaveBankDetails}
-            className="bg-ivory border border-hairline p-6 space-y-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-hairline">
-              <div>
-                <h2 className="text-base font-medium flex items-center gap-2">
-                  <Building2 size={16} className="text-oxblood" /> Bank Transfer Account Details
-                </h2>
-                <p className="text-xs text-stone mt-0.5">
-                  Shown at checkout when buyers choose Direct Bank Transfer and upload a payment screenshot.
-                </p>
-              </div>
-              <Link
-                to="/checkout"
-                className="inline-flex items-center gap-1.5 text-xs text-oxblood hover:underline"
-              >
-                Preview Checkout <ExternalLink size={12} />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="bank-name" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
-                  Bank Name
-                </label>
-                <input
-                  id="bank-name"
-                  type="text"
-                  value={bankDetails.bankName}
-                  onChange={e => setBankDetails(prev => ({ ...prev, bankName: e.target.value }))}
-                  placeholder="e.g. Meezan Bank"
-                  className="w-full border border-hairline px-3 py-2.5 text-sm outline-none focus:border-oxblood"
-                />
-              </div>
-              <div>
-                <label htmlFor="bank-account-title" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
-                  Account Title
-                </label>
-                <input
-                  id="bank-account-title"
-                  type="text"
-                  value={bankDetails.accountTitle}
-                  onChange={e => setBankDetails(prev => ({ ...prev, accountTitle: e.target.value }))}
-                  placeholder="e.g. Needle Collection"
-                  className="w-full border border-hairline px-3 py-2.5 text-sm outline-none focus:border-oxblood"
-                />
-              </div>
-              <div>
-                <label htmlFor="bank-account-number" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
-                  Account Number
-                </label>
-                <input
-                  id="bank-account-number"
-                  type="text"
-                  value={bankDetails.accountNumber}
-                  onChange={e => setBankDetails(prev => ({ ...prev, accountNumber: e.target.value }))}
-                  placeholder="0281-0108492014"
-                  className="w-full border border-hairline px-3 py-2.5 text-sm font-mono outline-none focus:border-oxblood"
-                />
-              </div>
-              <div>
-                <label htmlFor="bank-iban" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
-                  IBAN (Optional)
-                </label>
-                <input
-                  id="bank-iban"
-                  type="text"
-                  value={bankDetails.iban}
-                  onChange={e => setBankDetails(prev => ({ ...prev, iban: e.target.value }))}
-                  placeholder="PK42MEZN0002810108492014"
-                  className="w-full border border-hairline px-3 py-2.5 text-sm font-mono outline-none focus:border-oxblood"
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label htmlFor="bank-instructions" className="text-[10px] uppercase tracking-[0.15em] text-stone mb-1 block">
-                  Transfer Instructions
-                </label>
-                <textarea
-                  id="bank-instructions"
-                  rows={2}
-                  value={bankDetails.instructions}
-                  onChange={e => setBankDetails(prev => ({ ...prev, instructions: e.target.value }))}
-                  className="w-full border border-hairline px-3 py-2.5 text-sm outline-none focus:border-oxblood resize-none"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex items-center gap-2 bg-oxblood text-ivory px-6 py-3 text-[11px] uppercase tracking-[0.16em] font-medium hover:bg-ink transition-colors disabled:opacity-60"
-            >
-              <Save size={14} /> {saving ? 'Saving...' : 'Save Bank Account Details'}
-            </button>
-          </form>
-
           {/* Customer Inquiries Table */}
           <div className="bg-ivory border border-hairline">
             <div className="p-4 border-b border-hairline flex items-center justify-between">
@@ -1989,7 +1909,18 @@ export function AdminContent() {
         </div>
       )}
 
-      {/* TAB 5: Help Pages Directory */}
+      {/* TAB 5: Payment Details */}
+      {activeTab === 'payment' && (
+        <div role="tabpanel" aria-labelledby="tab-payment">
+          <BankDetailsForm
+            value={bankDetails}
+            onChange={setBankDetails}
+            onNotify={showNotice}
+          />
+        </div>
+      )}
+
+      {/* TAB 6: Help Pages Directory */}
       {activeTab === 'pages' && (
         <div role="tabpanel" aria-labelledby="tab-pages" className="bg-ivory border border-hairline">
           <div className="p-4 border-b border-hairline flex items-center justify-between">
@@ -2002,6 +1933,7 @@ export function AdminContent() {
               { name: 'Track Order', path: '/track-order', editTab: null },
               { name: 'FAQs', path: '/faqs', editTab: 'faqs' as const },
               { name: 'Contact Us', path: '/contact-us', editTab: 'contact' as const },
+              { name: 'Bank Transfer Payment Details', path: '/checkout', editTab: 'payment' as const },
               { name: 'Header & Storefront Categories', path: '/collections/men', editTab: 'categories' as const },
             ].map(page => (
               <div
