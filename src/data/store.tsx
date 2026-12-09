@@ -550,14 +550,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const refreshData = useCallback(async () => {
     try {
-      const res = await fetch('/api/bootstrap');
-      const { isJson, data } = await safeParseJsonResponse(res);
-      if (res.ok && isJson && data) {
-        if (Array.isArray(data.products)) setProducts(data.products);
-        if (Array.isArray(data.orders)) setOrders(data.orders);
-        if (Array.isArray(data.customers)) setCustomers(data.customers);
-        if (data.content) setSiteContent(normalizeSiteContent(data.content));
-      }
+      // Fetch lightweight siteContent (~4KB) immediately in parallel so header/sections don't shift late
+      const contentPromise = fetch('/api/content')
+        .then(async res => {
+          const { isJson, data } = await safeParseJsonResponse(res);
+          if (res.ok && isJson && data?.content) {
+            setSiteContent(normalizeSiteContent(data.content));
+          }
+        })
+        .catch(() => {});
+
+      const bootstrapPromise = fetch('/api/bootstrap')
+        .then(async res => {
+          const { isJson, data } = await safeParseJsonResponse(res);
+          if (res.ok && isJson && data) {
+            if (Array.isArray(data.products)) setProducts(data.products);
+            if (Array.isArray(data.orders)) setOrders(data.orders);
+            if (Array.isArray(data.customers)) setCustomers(data.customers);
+            if (data.content) setSiteContent(normalizeSiteContent(data.content));
+          }
+        });
+
+      await Promise.all([contentPromise, bootstrapPromise]);
     } catch (err) {
       console.warn('Could not fetch /api/bootstrap, using cached store state:', err);
     } finally {

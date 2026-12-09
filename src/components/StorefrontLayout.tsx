@@ -85,8 +85,10 @@ export function StorefrontLayout() {
         .slice(0, 6)
     : [];
 
-  const headerBg = isHome && !scrolled ? 'bg-transparent' : 'bg-ivory/95 backdrop-blur-sm border-b border-hairline';
-  const textColor = isHome && !scrolled ? 'text-white' : 'text-ink';
+  const heroBlock = siteContent.blocks.find(b => b.id === '1');
+  const hasHeroBanner = isHome && (!heroBlock || heroBlock.visible);
+  const headerBg = hasHeroBanner && !scrolled ? 'bg-transparent' : 'bg-ivory/95 backdrop-blur-sm border-b border-hairline';
+  const textColor = hasHeroBanner && !scrolled ? 'text-white' : 'text-ink';
 
   return (
     <div className="min-h-screen bg-ivory">

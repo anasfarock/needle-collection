@@ -14,6 +14,7 @@ import {
 import {
   Save,
   Eye,
+  EyeOff,
   Plus,
   GripVertical,
   Image as ImageIcon,
@@ -610,7 +611,38 @@ export function AdminContent() {
 
       {/* TAB 1: Homepage Builder */}
       {activeTab === 'homepage' && (
-        <div role="tabpanel" aria-labelledby="tab-homepage" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div role="tabpanel" aria-labelledby="tab-homepage" className="space-y-6">
+          {blocks.some(b => !b.visible) && (
+            <div className="bg-parchment border border-terracotta/40 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5 text-sm text-ink">
+                <AlertCircle size={18} className="text-terracotta shrink-0" />
+                <span>
+                  {blocks.filter(b => !b.visible).length} homepage section(s) are currently <strong>Hidden</strong> on your live storefront (
+                  {blocks.filter(b => !b.visible).map(b => b.title).join(', ')}).
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const restored = blocks.map(b => ({ ...b, visible: true }));
+                  setBlocks(restored);
+                  setSaving(true);
+                  const res = await updateSiteContent({ blocks: restored });
+                  setSaving(false);
+                  if (res.ok) {
+                    showNotice('success', 'All homepage sections restored to Visible and published.');
+                  } else {
+                    showNotice('error', res.error || 'Failed to restore sections.');
+                  }
+                }}
+                className="px-4 py-2 bg-oxblood text-ivory text-[11px] uppercase tracking-[0.15em] font-medium hover:bg-ink transition-colors"
+              >
+                Show All Sections & Save
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Block List */}
           <div className="lg:col-span-1">
             <div className="bg-ivory border border-hairline">
@@ -642,6 +674,7 @@ export function AdminContent() {
                           }}
                           className="p-1 hover:bg-ivory transition-colors"
                           disabled={i === 0}
+                          title="Move up"
                         >
                           <ChevronUp size={12} className={i === 0 ? 'text-stone/20' : 'text-stone'} />
                         </button>
@@ -653,6 +686,7 @@ export function AdminContent() {
                           }}
                           className="p-1 hover:bg-ivory transition-colors"
                           disabled={i === blocks.length - 1}
+                          title="Move down"
                         >
                           <ChevronDown size={12} className={i === blocks.length - 1 ? 'text-stone/20' : 'text-stone'} />
                         </button>
@@ -662,10 +696,15 @@ export function AdminContent() {
                             e.stopPropagation();
                             toggleVisibility(block.id);
                           }}
-                          className="p-1 hover:bg-ivory transition-colors"
-                          title="Toggle Visibility"
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] uppercase tracking-wider border transition-colors ${
+                            block.visible
+                              ? 'border-sage/30 text-sage bg-sage/10 hover:bg-sage/20'
+                              : 'border-terracotta/40 text-terracotta bg-terracotta/10 hover:bg-terracotta/20'
+                          }`}
+                          title={block.visible ? 'Click to hide section' : 'Click to show section'}
                         >
-                          <Eye size={12} className={block.visible ? 'text-ink' : 'text-stone/30'} />
+                          {block.visible ? <Eye size={11} /> : <EyeOff size={11} />}
+                          <span>{block.visible ? 'Visible' : 'Hidden'}</span>
                         </button>
                       </div>
                     </div>
@@ -740,6 +779,7 @@ export function AdminContent() {
                 <p className="text-sm text-stone">Select a section to edit</p>
               </div>
             )}
+          </div>
           </div>
         </div>
       )}

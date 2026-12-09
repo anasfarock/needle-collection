@@ -20,11 +20,12 @@ export function HomePage() {
 
   const homeCategories = siteContent.categories.filter(c => c.showOnHome);
   const essentialCategories = siteContent.categories.filter(c => c.showInEssentials);
+  const heroVisible = !heroBlock || heroBlock.visible;
 
   return (
-    <div>
+    <div className={heroVisible ? '' : 'pt-28 lg:pt-36'}>
       {/* Hero */}
-      {(!heroBlock || heroBlock.visible) && (
+      {heroVisible && (
         <section className="relative h-[92vh] min-h-[650px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <img
