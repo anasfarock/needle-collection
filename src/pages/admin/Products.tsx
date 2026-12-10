@@ -55,6 +55,7 @@ export function AdminProducts() {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#1B2A4A');
+  const [customSizeInput, setCustomSizeInput] = useState('');
   const [formError, setFormError] = useState('');
 
   const dynamicSubcategories = useMemo(() => {
@@ -91,6 +92,7 @@ export function AdminProducts() {
     isSale: false,
     images: [] as string[],
     sizes: ['S', 'M', 'L', 'XL'] as string[],
+    disableSizes: false,
     colors: [{ name: 'White', hex: '#FFFFFF' }, { name: 'Navy', hex: '#1B2A4A' }] as { name: string; hex: string }[],
   });
 
@@ -105,6 +107,7 @@ export function AdminProducts() {
     setEditingProduct(null);
     setFormError('');
     setNewImageUrl('');
+    setCustomSizeInput('');
     setForm({
       title: '',
       subtitle: '',
@@ -121,6 +124,7 @@ export function AdminProducts() {
       isSale: false,
       images: [],
       sizes: ['S', 'M', 'L', 'XL'],
+      disableSizes: false,
       colors: [{ name: 'White', hex: '#FFFFFF' }, { name: 'Navy', hex: '#1B2A4A' }],
     });
     setShowForm(true);
@@ -130,6 +134,8 @@ export function AdminProducts() {
     setEditingProduct(p);
     setFormError('');
     setNewImageUrl('');
+    setCustomSizeInput('');
+    const hasSizes = Array.isArray(p.sizes) && p.sizes.length > 0;
     setForm({
       title: p.title,
       subtitle: p.subtitle,
@@ -145,7 +151,8 @@ export function AdminProducts() {
       isNew: !!p.isNew,
       isSale: !!p.isSale,
       images: [...p.images],
-      sizes: p.sizes?.length ? [...p.sizes] : ['Unstitched'],
+      sizes: hasSizes ? [...p.sizes] : [],
+      disableSizes: !hasSizes,
       colors: p.colors?.length ? [...p.colors] : [{ name: 'Default', hex: '#F6F1E9' }],
     });
     setShowForm(true);
@@ -158,14 +165,46 @@ export function AdminProducts() {
       ...prev,
       category,
       subcategory: defaultSub,
-      sizes: prev.sizes.length ? prev.sizes : defaultSizes,
+      sizes: !prev.disableSizes && prev.sizes.length === 0 ? defaultSizes : prev.sizes,
     }));
   };
 
   const toggleSize = (size: string) => {
     setForm(prev => ({
       ...prev,
+      disableSizes: false,
       sizes: prev.sizes.includes(size) ? prev.sizes.filter(s => s !== size) : [...prev.sizes, size],
+    }));
+  };
+
+  const handleAddCustomSize = () => {
+    const parts = customSizeInput
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+
+    setForm(prev => {
+      const next = [...prev.sizes];
+      for (const part of parts) {
+        if (!next.includes(part)) {
+          next.push(part);
+        }
+      }
+      return {
+        ...prev,
+        disableSizes: false,
+        sizes: next,
+      };
+    });
+    setCustomSizeInput('');
+  };
+
+  const handleToggleDisableSizes = (disabled: boolean) => {
+    setForm(prev => ({
+      ...prev,
+      disableSizes: disabled,
+      sizes: !disabled && prev.sizes.length === 0 ? ['S', 'M', 'L', 'XL'] : prev.sizes,
     }));
   };
 
@@ -248,6 +287,11 @@ export function AdminProducts() {
       return;
     }
 
+    if (!form.disableSizes && form.sizes.length === 0) {
+      setFormError('Please select at least one size or enable "Disable size options".');
+      return;
+    }
+
     setSaving(true);
     setFormError('');
 
@@ -257,7 +301,7 @@ export function AdminProducts() {
       ? [newImageUrl.trim()]
       : [DEFAULT_IMAGE];
 
-    const finalSizes = form.sizes.length > 0 ? form.sizes : ['Unstitched'];
+    const finalSizes = form.disableSizes ? [] : form.sizes;
     const finalColors = form.colors.length > 0 ? form.colors : [{ name: 'Default', hex: '#F6F1E9' }];
 
     try {
@@ -371,6 +415,7 @@ export function AdminProducts() {
                       <p className="text-sm font-medium">{product.title}</p>
                       <p className="text-xs text-stone">
                         {product.subcategory ? `${product.subcategory} · ` : ''}{product.fabric} · {product.season}
+                        {product.sizes.length === 0 ? ' · No Sizes' : ''}
                       </p>
                     </div>
                   </div>
@@ -601,24 +646,87 @@ export function AdminProducts() {
 
               {/* Sizes */}
               <div className="border-t border-hairline pt-5">
-                <label className="text-[10px] uppercase tracking-[0.15em] text-stone mb-2 block">Available Sizes</label>
-                <div className="flex flex-wrap gap-2">
-                  {AVAILABLE_SIZES.map(size => {
-                    const active = form.sizes.includes(size);
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => toggleSize(size)}
-                        className={`px-3 py-1.5 text-xs border transition-colors ${
-                          active ? 'bg-oxblood text-ivory border-oxblood' : 'border-hairline text-stone hover:border-ink'
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <label className="text-[10px] uppercase tracking-[0.15em] text-stone">
+                    Available Sizes
+                  </label>
+                  <label
+                    htmlFor="disable-sizes-toggle"
+                    className="inline-flex items-center gap-2 text-xs text-ink cursor-pointer select-none"
+                  >
+                    <input
+                      id="disable-sizes-toggle"
+                      type="checkbox"
+                      checked={form.disableSizes}
+                      onChange={e => handleToggleDisableSizes(e.target.checked)}
+                      className="accent-oxblood w-4 h-4"
+                    />
+                    <span>Disable size options (hide on site)</span>
+                  </label>
                 </div>
+
+                {form.disableSizes ? (
+                  <div className="bg-parchment border border-hairline px-4 py-3 text-xs text-stone">
+                    Size options are disabled for this product and will be hidden on product cards and the product detail page.
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      {AVAILABLE_SIZES.map(size => {
+                        const active = form.sizes.includes(size);
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => toggleSize(size)}
+                            className={`px-3 py-1.5 text-xs border transition-colors ${
+                              active ? 'bg-oxblood text-ivory border-oxblood' : 'border-hairline text-stone hover:border-ink'
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        );
+                      })}
+                      {form.sizes
+                        .filter(size => !AVAILABLE_SIZES.includes(size))
+                        .map(customSize => (
+                          <button
+                            key={customSize}
+                            type="button"
+                            onClick={() => toggleSize(customSize)}
+                            title="Click to remove custom size"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs border bg-oxblood text-ivory border-oxblood hover:bg-ink transition-colors"
+                          >
+                            <span>{customSize}</span>
+                            <X size={11} aria-hidden="true" />
+                          </button>
+                        ))}
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={customSizeInput}
+                        onChange={e => setCustomSizeInput(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddCustomSize();
+                          }
+                        }}
+                        placeholder="Add custom / number size (e.g. 12, 14, 16)"
+                        className="flex-1 min-w-[210px] max-w-xs border border-hairline px-3 py-2 text-sm outline-none focus:border-oxblood"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCustomSize}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs uppercase tracking-wider bg-parchment border border-hairline hover:border-oxblood transition-colors"
+                      >
+                        <Plus size={13} /> Add Size
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Colors */}

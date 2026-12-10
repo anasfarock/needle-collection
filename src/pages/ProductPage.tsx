@@ -36,7 +36,8 @@ export function ProductPage() {
 
   const isWished = wishlist.includes(product.id);
   const related = products.filter(p => p.status === 'active' && p.category === product.category && p.id !== product.id).slice(0, 4);
-  const activeSize = selectedSize || product.sizes[0] || 'Standard';
+  const hasSizes = product.sizes.length > 0;
+  const activeSize = hasSizes ? (selectedSize || product.sizes[0]) : '';
 
   const handleAddToCart = () => {
     const size = activeSize;
@@ -131,27 +132,29 @@ export function ProductPage() {
             </div>
 
             {/* Size */}
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-[11px] uppercase tracking-[0.15em]">
-                  Size: <span className="text-stone normal-case tracking-normal">{activeSize}</span>
-                </p>
-                <Link to="/size-guide" className="text-[11px] uppercase tracking-[0.15em] text-stone underline hover:text-oxblood transition-colors">Size Guide</Link>
+            {hasSizes && (
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[11px] uppercase tracking-[0.15em]">
+                    Size: <span className="text-stone normal-case tracking-normal">{activeSize}</span>
+                  </p>
+                  <Link to="/size-guide" className="text-[11px] uppercase tracking-[0.15em] text-stone underline hover:text-oxblood transition-colors">Size Guide</Link>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {product.sizes.map(size => (
+                    <button
+                      key={size}
+                      onClick={() => setSelectedSize(size)}
+                      className={`min-w-[48px] px-4 py-2.5 text-sm border transition-colors ${
+                        activeSize === size ? 'border-oxblood bg-oxblood text-ivory' : 'border-hairline hover:border-ink'
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {product.sizes.map(size => (
-                  <button
-                    key={size}
-                    onClick={() => setSelectedSize(size)}
-                    className={`min-w-[48px] px-4 py-2.5 text-sm border transition-colors ${
-                      activeSize === size ? 'border-oxblood bg-oxblood text-ivory' : 'border-hairline hover:border-ink'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-            </div>
+            )}
 
             {/* Quantity + Add to Cart */}
             <div className="flex items-center gap-4 mb-6">

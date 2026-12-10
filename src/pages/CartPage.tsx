@@ -61,7 +61,9 @@ export function CartPage() {
                         <Link to={`/product/${item.product.slug}`} className="font-display text-lg hover:text-oxblood transition-colors">
                           {item.product.title}
                         </Link>
-                        <p className="text-xs text-stone mt-1">{item.color} · {item.size}</p>
+                        <p className="text-xs text-stone mt-1">
+                          {[item.color, item.size].filter(Boolean).join(' · ')}
+                        </p>
                       </div>
                       <button onClick={() => removeFromCart(item.product.id)} className="text-stone hover:text-terracotta transition-colors">
                         <X size={18} />

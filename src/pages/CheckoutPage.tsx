@@ -497,13 +497,15 @@ export function CheckoutPage() {
               
               <div className="space-y-4 mb-6">
                 {cart.map(item => (
-                  <div key={`${item.product.id}-${item.size}`} className="flex gap-3">
+                  <div key={`${item.product.id}-${item.size}-${item.color}`} className="flex gap-3">
                     <div className="w-14 h-18 bg-ivory shrink-0 overflow-hidden">
                       <img src={item.product.images[0]} alt="" className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1">
                       <p className="text-sm">{item.product.title}</p>
-                      <p className="text-xs text-stone">{item.color} · {item.size} · Qty {item.quantity}</p>
+                      <p className="text-xs text-stone">
+                        {[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(' · ')}
+                      </p>
                     </div>
                     <span className="text-sm tabular-nums">Rs. {(item.product.price * item.quantity).toLocaleString()}</span>
                   </div>

@@ -279,7 +279,9 @@ export function AdminOrders() {
                         </div>
                         <div>
                           <p className="text-sm">{item.product.title}</p>
-                          <p className="text-xs text-stone">{item.color} · {item.size} · Qty {item.quantity}</p>
+                          <p className="text-xs text-stone">
+                            {[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(' · ')}
+                          </p>
                         </div>
                       </div>
                       <span className="text-sm tabular-nums">Rs. {(item.price * item.quantity).toLocaleString()}</span>

@@ -549,7 +549,7 @@ export function TrackOrderPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-ink truncate">{item.product?.title || 'Garment'}</p>
                         <p className="text-xs text-stone mt-0.5">
-                          {item.color} · {item.size} · Qty {item.quantity}
+                          {[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(' · ')}
                         </p>
                       </div>
                       <span className="text-sm font-medium text-ink tabular-nums shrink-0">

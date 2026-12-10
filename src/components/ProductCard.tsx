@@ -54,21 +54,34 @@ export function ProductCard({ product }: Props) {
 
         {/* Quick Add */}
         <div className={`absolute bottom-0 left-0 right-0 bg-ivory/95 backdrop-blur-sm p-3 transform transition-transform duration-300 ${hovered ? 'translate-y-0' : 'translate-y-full'}`}>
-          <div className="flex items-center gap-2">
-            {product.sizes.slice(0, 4).map(size => (
-              <button
-                key={size}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  addToCart(product, size, product.colors[0]?.name || '');
-                }}
-                className="flex-1 text-[10px] uppercase tracking-wider border border-hairline py-2 hover:bg-oxblood hover:text-ivory hover:border-oxblood transition-colors"
-              >
-                {size}
-              </button>
-            ))}
-          </div>
+          {product.sizes.length > 0 ? (
+            <div className="flex items-center gap-2">
+              {product.sizes.slice(0, 4).map(size => (
+                <button
+                  key={size}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    addToCart(product, size, product.colors[0]?.name || '');
+                  }}
+                  className="flex-1 text-[10px] uppercase tracking-wider border border-hairline py-2 hover:bg-oxblood hover:text-ivory hover:border-oxblood transition-colors"
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                addToCart(product, '', product.colors[0]?.name || '');
+              }}
+              className="w-full text-[10px] uppercase tracking-[0.15em] border border-hairline py-2 hover:bg-oxblood hover:text-ivory hover:border-oxblood transition-colors font-medium"
+            >
+              Add to Bag
+            </button>
+          )}
         </div>
       </Link>
 
