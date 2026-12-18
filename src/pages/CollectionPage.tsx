@@ -26,12 +26,21 @@ export function CollectionPage() {
     }
   }, [urlSub, category]);
 
+  const normalizedCategory = (category || '').toLowerCase();
+
   const categoryFilteredBase = useMemo(() => {
     let result = [...products].filter(p => p.status === 'active');
-    if (category === 'new') result = result.filter(p => p.isNew);
-    else if (category === 'sale') result = result.filter(p => p.isSale);
+    if (normalizedCategory === 'new') {
+      result = result.filter(p => p.isNew);
+    } else if (normalizedCategory === 'sale') {
+      result = result.filter(p => p.isSale);
+    } else if (normalizedCategory === 'kids') {
+      result = result.filter(p => (p.category || '').toLowerCase() === 'kids');
+    } else if (normalizedCategory === 'men') {
+      result = result.filter(p => (p.category || '').toLowerCase() === 'men');
+    }
     return result;
-  }, [products, category]);
+  }, [products, normalizedCategory]);
 
   const filteredProducts = useMemo(() => {
     let result = [...categoryFilteredBase];
@@ -98,11 +107,15 @@ export function CollectionPage() {
   }, [activeSub, siteContent.categories]);
 
   const categoryTitle = activeSub
-    ? matchedCategory?.navLabel || activeSub
-    : category === 'new'
+    ? normalizedCategory === 'kids'
+      ? `Kids ${matchedCategory?.navLabel || activeSub}`
+      : matchedCategory?.navLabel || activeSub
+    : normalizedCategory === 'new'
     ? 'New Arrivals'
-    : category === 'sale'
+    : normalizedCategory === 'sale'
     ? 'Sale'
+    : normalizedCategory === 'kids'
+    ? 'Kids Collection'
     : 'Menswear Collection';
 
   const heroImage = useMemo(() => {

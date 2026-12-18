@@ -164,7 +164,7 @@ export function AdminProducts() {
     setForm(prev => ({
       ...prev,
       category,
-      subcategory: defaultSub,
+      subcategory: prev.subcategory || defaultSub,
       sizes: !prev.disableSizes && prev.sizes.length === 0 ? defaultSizes : prev.sizes,
     }));
   };
@@ -383,10 +383,16 @@ export function AdminProducts() {
           <option value="archived">Archived</option>
         </select>
         <select value={filterCategory} onChange={e => setFilterCategory(e.target.value)} className="border border-hairline px-4 py-2.5 text-sm outline-none bg-transparent">
-          <option value="all">All Styles</option>
-          {dynamicSubcategories.map(sub => (
-            <option key={sub} value={sub}>{sub}</option>
-          ))}
+          <option value="all">All Categories & Styles</option>
+          <optgroup label="Category">
+            <option value="Men">Men</option>
+            <option value="Kids">Kids</option>
+          </optgroup>
+          <optgroup label="Styles">
+            {dynamicSubcategories.map(sub => (
+              <option key={sub} value={sub}>{sub}</option>
+            ))}
+          </optgroup>
         </select>
       </div>
 
@@ -528,6 +534,7 @@ export function AdminProducts() {
                     className="w-full border border-hairline px-3 py-2.5 text-sm outline-none bg-transparent"
                   >
                     <option value="Men">Men</option>
+                    <option value="Kids">Kids</option>
                   </select>
                 </div>
                 <div>

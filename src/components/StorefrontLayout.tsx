@@ -43,6 +43,7 @@ export function StorefrontLayout() {
       primaryRow: dynamicTop.slice(0, 2),
       secondaryRow: [
         { id: 'all', label: 'All Menswear', path: '/collections/men' },
+        { id: 'kids', label: 'Kids', path: '/collections/kids' },
         ...dynamicTop.slice(2),
         { id: 'new', label: 'New Arrivals', path: '/collections/new' },
         { id: 'sale', label: 'Sale', path: '/collections/sale' },
@@ -50,6 +51,7 @@ export function StorefrontLayout() {
       mobileAll: [
         ...dynamicTop,
         { id: 'all', label: 'All Menswear', path: '/collections/men' },
+        { id: 'kids', label: 'Kids', path: '/collections/kids' },
         { id: 'new', label: 'New Arrivals', path: '/collections/new' },
         { id: 'sale', label: 'Sale', path: '/collections/sale' },
       ],
@@ -275,13 +277,14 @@ export function StorefrontLayout() {
               </p>
             </div>
             <div>
-              <h4 className="text-[11px] uppercase tracking-[0.18em] font-medium mb-4">Shop Menswear</h4>
+              <h4 className="text-[11px] uppercase tracking-[0.18em] font-medium mb-4">Shop Collection</h4>
               <div className="space-y-3">
                 {[
                   ...footerCategories.map(cat => ({
                     label: cat.navLabel || cat.name,
                     path: `/collections/men?sub=${encodeURIComponent(cat.name)}`,
                   })),
+                  { label: 'Kids', path: '/collections/kids' },
                   { label: 'New Arrivals', path: '/collections/new' },
                   { label: 'Sale', path: '/collections/sale' },
                 ].map(item => (

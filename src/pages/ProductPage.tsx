@@ -57,7 +57,11 @@ export function ProductPage() {
           <Link to="/" className="hover:text-oxblood transition-colors">Home</Link>
           <ChevronRight size={10} />
           <Link
-            to={product.subcategory ? `/collections/men?sub=${encodeURIComponent(product.subcategory)}` : '/collections/men'}
+            to={
+              product.subcategory
+                ? `/collections/${(product.category || '').toLowerCase() === 'kids' ? 'kids' : 'men'}?sub=${encodeURIComponent(product.subcategory)}`
+                : `/collections/${(product.category || '').toLowerCase() === 'kids' ? 'kids' : 'men'}`
+            }
             className="hover:text-oxblood transition-colors"
           >
             {siteContent.categories.find(c => c.name.toLowerCase() === (product.subcategory || '').toLowerCase())?.navLabel || product.subcategory || product.category}
