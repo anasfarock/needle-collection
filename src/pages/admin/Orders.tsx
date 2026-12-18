@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   useStore,
@@ -10,6 +10,8 @@ import {
 import {
   Search,
   Eye,
+  Trash2,
+  AlertTriangle,
   X,
   Phone,
   MessageCircle,
@@ -32,11 +34,111 @@ const ORDER_STATUS_OPTIONS: { value: Order['status']; label: string }[] = [
 ];
 
 export function AdminOrders() {
-  const { orders, updateOrderStatus } = useStore();
+  const { orders, updateOrderStatus, deleteOrder } = useStore();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterPayment, setFilterPayment] = useState<string>('all');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const confirmDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteHeadingId = useId();
+  const deleteDescId = useId();
+
+  useEffect(() => {
+    const dialog = confirmDialogRef.current;
+    if (!dialog) return;
+    if (orderToDelete && !dialog.open) {
+      dialog.showModal();
+    } else if (!orderToDelete && dialog.open) {
+      dialog.close();
+    }
+  }, [orderToDelete]);
+
+  useEffect(() => {
+    const dialog = confirmDialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const isOutside = (e: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect();
+      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+    };
+
+    let pressedOutside = false;
+    const handlePointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const handlePointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e) && !deleting) {
+        dialog.close('cancel');
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener('pointerdown', handlePointerDown);
+    dialog.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', handlePointerDown);
+      dialog.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [deleting]);
+
+  const requestDeleteOrder = (order: Order) => {
+    setDeleteError('');
+    setOrderToDelete(order);
+  };
+
+  const closeDeleteConfirm = () => {
+    if (deleting) return;
+    const dialog = confirmDialogRef.current;
+    if (dialog?.open) {
+      dialog.close('cancel');
+    } else {
+      setOrderToDelete(null);
+      setDeleteError('');
+    }
+  };
+
+  const handleDialogCancel = (e: React.SyntheticEvent<HTMLDialogElement>) => {
+    if (deleting) {
+      e.preventDefault();
+    }
+  };
+
+  const handleDialogClose = () => {
+    const dialog = confirmDialogRef.current;
+    if (dialog) {
+      dialog.returnValue = '';
+    }
+    setOrderToDelete(null);
+    setDeleteError('');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!orderToDelete || deleting) return;
+    const targetId = orderToDelete.id;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const result = await deleteOrder(targetId);
+      if (!result.ok) {
+        setDeleteError(result.error || 'Could not delete this order.');
+        return;
+      }
+      if (selectedOrderId === targetId) {
+        setSelectedOrderId(null);
+      }
+      const dialog = confirmDialogRef.current;
+      if (dialog?.open) {
+        dialog.close('delete');
+      } else {
+        setOrderToDelete(null);
+      }
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const selectedOrder = selectedOrderId
     ? orders.find(o => o.id === selectedOrderId) || null
@@ -198,16 +300,32 @@ export function AdminOrders() {
                     <button
                       type="button"
                       onClick={() => setSelectedOrderId(order.id)}
-                      className="p-2 hover:bg-parchment transition-colors"
+                      className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] p-2 hover:bg-parchment transition-colors"
                       title="View order details"
                       aria-label={`View order ${order.orderNumber}`}
                     >
-                      <Eye size={15} className="text-stone" />
+                      <Eye size={15} className="text-stone" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => requestDeleteOrder(order)}
+                      className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] p-2 hover:bg-terracotta/10 text-stone hover:text-terracotta transition-colors"
+                      title="Delete order"
+                      aria-label={`Delete order ${order.orderNumber}`}
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
                     </button>
                   </div>
                 </td>
               </tr>
             ))}
+            {filtered.length === 0 && (
+              <tr>
+                <td colSpan={7} className="py-10 px-4 text-center text-sm text-stone">
+                  No orders found.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
@@ -447,10 +565,100 @@ export function AdminOrders() {
               >
                 <Printer size={14} /> Print Invoice
               </button>
+              <button
+                type="button"
+                onClick={() => requestDeleteOrder(selectedOrder)}
+                className="sm:ml-auto px-5 py-2.5 text-sm border border-terracotta/40 text-terracotta hover:bg-terracotta/10 transition-colors flex items-center gap-2"
+              >
+                <Trash2 size={14} aria-hidden="true" /> Delete Order
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Delete Order Confirmation Dialog */}
+      <dialog
+        ref={confirmDialogRef}
+        aria-labelledby={deleteHeadingId}
+        aria-describedby={deleteDescId}
+        onCancel={handleDialogCancel}
+        onClose={handleDialogClose}
+        {...({ closedby: 'any' } as any)}
+        className="nc-confirm-dialog bg-ivory text-ink border border-hairline w-full max-w-md shadow-xl"
+      >
+        <div className="p-6 border-b border-hairline flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 bg-terracotta/10 text-terracotta flex items-center justify-center shrink-0">
+              <AlertTriangle size={18} aria-hidden="true" />
+            </div>
+            <div>
+              <h1 id={deleteHeadingId} className="font-display text-2xl text-ink leading-tight">
+                Delete Order?
+              </h1>
+              {orderToDelete && (
+                <p className="text-xs uppercase tracking-[0.14em] text-stone mt-1">
+                  {orderToDelete.orderNumber}
+                </p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={closeDeleteConfirm}
+            disabled={deleting}
+            aria-label="Close confirmation dialog"
+            className="p-2 text-stone hover:text-ink hover:bg-parchment transition-colors disabled:opacity-50"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <p id={deleteDescId} className="text-sm text-stone leading-relaxed">
+            {orderToDelete ? (
+              <>
+                Are you sure you want to permanently delete order{' '}
+                <strong className="font-medium text-ink">{orderToDelete.orderNumber}</strong> for{' '}
+                <strong className="font-medium text-ink">{orderToDelete.customer.name}</strong> (
+                <span className="tabular-nums font-medium text-ink">
+                  Rs. {orderToDelete.total.toLocaleString()}
+                </span>
+                )? This action cannot be undone.
+              </>
+            ) : (
+              'Are you sure you want to permanently delete this order? This action cannot be undone.'
+            )}
+          </p>
+
+          {deleteError && (
+            <div role="alert" className="bg-terracotta/10 border border-terracotta/30 text-terracotta px-4 py-2.5 text-xs">
+              {deleteError}
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-4 bg-parchment/50 border-t border-hairline flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={closeDeleteConfirm}
+            disabled={deleting}
+            {...({ autofocus: '' } as any)}
+            className="min-h-[44px] px-5 py-2.5 text-xs uppercase tracking-[0.15em] font-medium border border-hairline bg-ivory text-ink hover:border-ink transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmDelete}
+            disabled={deleting}
+            className="min-h-[44px] px-5 py-2.5 text-xs uppercase tracking-[0.15em] font-medium bg-terracotta text-ivory hover:bg-oxblood transition-colors inline-flex items-center gap-2 disabled:opacity-50"
+          >
+            <Trash2 size={14} aria-hidden="true" />
+            {deleting ? 'Deleting...' : 'Delete Order'}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

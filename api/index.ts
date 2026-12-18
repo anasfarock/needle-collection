@@ -1261,6 +1261,55 @@ export const db = {
     return local.orders[idx];
   },
 
+  async deleteOrder(orderId: string): Promise<boolean> {
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        const existing = await prisma.order.findUnique({ where: { id: orderId } });
+        if (!existing) return false;
+        await prisma.order.delete({ where: { id: orderId } });
+
+        const remaining = await prisma.order.findMany({
+          where: { customerId: existing.customerId },
+          orderBy: { createdAt: 'desc' },
+          select: { total: true, createdAt: true },
+        });
+        await prisma.customer.update({
+          where: { id: existing.customerId },
+          data: {
+            totalOrders: remaining.length,
+            totalSpent: remaining.reduce((sum, o) => sum + o.total, 0),
+            lastOrderAt: remaining[0] ? remaining[0].createdAt.toISOString().split('T')[0] : null,
+          },
+        });
+        return true;
+      } catch (err) {
+        console.warn('Prisma deleteOrder failed, falling back to local DB:', err);
+      }
+    }
+
+    const local = readLocalDb();
+    const target = local.orders.find(o => o.id === orderId);
+    if (!target) return false;
+    local.orders = local.orders.filter(o => o.id !== orderId);
+
+    const cust = local.customers.find(
+      c => c.id === target.customer?.id || (target.customer?.phone && c.phone === target.customer.phone)
+    );
+    if (cust) {
+      const remaining = local.orders.filter(
+        o => o.customer?.id === cust.id || (cust.phone && o.customer?.phone === cust.phone)
+      );
+      cust.totalOrders = remaining.length;
+      cust.totalSpent = remaining.reduce((sum, o) => sum + o.total, 0);
+      cust.lastOrderAt = remaining[0]?.createdAt ? remaining[0].createdAt.split('T')[0] : undefined;
+    }
+
+    writeLocalDb(local);
+    return true;
+  },
+
   async getCustomers(): Promise<CustomerData[]> {
     const prisma = getPrisma();
     if (prisma) {
@@ -2045,26 +2094,37 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }
 
     const orderMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
-    if (orderMatch && (method === 'PATCH' || method === 'PUT')) {
+    if (orderMatch) {
       const admin = getAuthenticatedAdmin(req);
       if (!admin) {
         return sendJson(res, 401, { error: 'Unauthorized: Admin login required.' });
       }
       const orderId = decodeURIComponent(orderMatch[1]);
-      const body = await parseJsonBody(req);
-      const validStatuses = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
-      const validPaymentStatuses = ['unpaid', 'pending_verification', 'approved', 'paid', 'rejected', 'refunded'];
-      const nextStatus = body.status && validStatuses.includes(body.status) ? body.status : undefined;
-      const nextPaymentStatus =
-        body.paymentStatus && validPaymentStatuses.includes(body.paymentStatus) ? body.paymentStatus : undefined;
-      if (!nextStatus && !nextPaymentStatus) {
-        return sendJson(res, 400, { error: 'Please specify a valid status or paymentStatus.' });
+
+      if (method === 'PATCH' || method === 'PUT') {
+        const body = await parseJsonBody(req);
+        const validStatuses = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+        const validPaymentStatuses = ['unpaid', 'pending_verification', 'approved', 'paid', 'rejected', 'refunded'];
+        const nextStatus = body.status && validStatuses.includes(body.status) ? body.status : undefined;
+        const nextPaymentStatus =
+          body.paymentStatus && validPaymentStatuses.includes(body.paymentStatus) ? body.paymentStatus : undefined;
+        if (!nextStatus && !nextPaymentStatus) {
+          return sendJson(res, 400, { error: 'Please specify a valid status or paymentStatus.' });
+        }
+        const updated = await db.updateOrderStatus(orderId, nextStatus, nextPaymentStatus);
+        if (!updated) {
+          return sendJson(res, 404, { error: 'Order not found.' });
+        }
+        return sendJson(res, 200, { order: updated });
       }
-      const updated = await db.updateOrderStatus(orderId, nextStatus, nextPaymentStatus);
-      if (!updated) {
-        return sendJson(res, 404, { error: 'Order not found.' });
+
+      if (method === 'DELETE') {
+        const deleted = await db.deleteOrder(orderId);
+        if (!deleted) {
+          return sendJson(res, 404, { error: 'Order not found.' });
+        }
+        return sendJson(res, 200, { success: true });
       }
-      return sendJson(res, 200, { order: updated });
     }
 
     // 7. Customers endpoints

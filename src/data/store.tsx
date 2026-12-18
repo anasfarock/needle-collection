@@ -542,6 +542,7 @@ interface StoreContextType {
   toggleWishlist: (productId: string) => void;
   addOrder: (order: Order) => Promise<Order>;
   updateOrderStatus: (orderId: string, status?: Order['status'], paymentStatus?: Order['paymentStatus']) => Promise<void>;
+  deleteOrder: (orderId: string) => Promise<{ ok: boolean; error?: string }>;
   addProduct: (product: Omit<Product, 'id'> & { id?: string }) => Promise<Product>;
   updateProduct: (id: string, updates: Partial<Product>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
@@ -925,6 +926,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const deleteOrder = useCallback(async (orderId: string): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      const { isJson, data } = await safeParseJsonResponse(res);
+      if (isJson && !res.ok) {
+        return { ok: false, error: data?.error || 'Failed to delete order.' };
+      }
+      setOrders(prev => prev.filter(o => o.id !== orderId));
+      if (res.ok && isJson) {
+        refreshData();
+      }
+      return { ok: true };
+    } catch (err) {
+      console.warn('Failed to delete order via API, falling back to local state:', err);
+      setOrders(prev => prev.filter(o => o.id !== orderId));
+      return { ok: true };
+    }
+  }, [refreshData]);
+
   const addProduct = useCallback(async (productInput: Omit<Product, 'id'> & { id?: string }): Promise<Product> => {
     try {
       const res = await fetch('/api/products', {
@@ -1026,7 +1049,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isAdmin, authLoading, dataLoading, adminUser,
       setIsAdmin, loginAdmin, logoutAdmin, updateAdminProfile,
       addToCart, removeFromCart, updateCartQuantity, clearCart, toggleWishlist,
-      addOrder, updateOrderStatus, addProduct, updateProduct, deleteProduct,
+      addOrder, updateOrderStatus, deleteOrder, addProduct, updateProduct, deleteProduct,
       updateSiteContent, refreshData, getStats,
     }}>
       {children}
