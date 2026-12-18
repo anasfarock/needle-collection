@@ -331,3 +331,53 @@ dialog.nc-confirm-dialog::backdrop {
   background-color: rgba(27, 24, 21, 0.55);
   backdrop-filter: blur(2px);
 }
+
+/* Persistent Admin Toast Notifications (Top Layer popover="manual") */
+.nc-toast-region {
+  position: fixed;
+  inset: auto 1.25rem 1.25rem auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(24rem, calc(100vw - 2rem));
+  overflow: visible;
+  z-index: 60;
+}
+
+.nc-toast-region[popover]:not(:popover-open) {
+  display: none;
+}
+
+.nc-toast-region[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@supports not selector(:popover-open) {
+  .nc-toast-region[popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nc-toast-region[popover] {
+    opacity: 0;
+    transform: translateY(0.5rem);
+    transition: opacity 0.22s ease, transform 0.22s ease, display 0.22s ease, overlay 0.22s ease;
+    transition-behavior: allow-discrete;
+  }
+
+  .nc-toast-region[popover]:is(:popover-open, .\:popover-open) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@starting-style {
+  .nc-toast-region[popover]:is(:popover-open, .\:popover-open) {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}

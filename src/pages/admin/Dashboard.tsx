@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { useStore } from '../../data/store';
+import { useStore, isOrderUnseen } from '../../data/store';
 import { TrendingUp, ShoppingCart, Users, Package, DollarSign, AlertTriangle, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 
 export function AdminDashboard() {
-  const { orders, products, customers, getStats } = useStore();
+  const { orders, products, customers, unseenOrderCount, getStats } = useStore();
   const stats = getStats();
 
   const recentOrders = orders.slice(0, 5);
@@ -42,32 +42,60 @@ export function AdminDashboard() {
         {/* Recent Orders */}
         <div className="lg:col-span-2 bg-ivory border border-hairline">
           <div className="p-6 border-b border-hairline flex items-center justify-between">
-            <h2 className="text-sm font-medium">Recent Orders</h2>
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-sm font-medium">Recent Orders</h2>
+              {unseenOrderCount > 0 && (
+                <span className="px-2 py-0.5 text-[10px] uppercase tracking-wider font-medium bg-oxblood text-ivory tabular-nums">
+                  {unseenOrderCount} unseen
+                </span>
+              )}
+            </div>
             <Link to="/admin/orders" className="text-[11px] uppercase tracking-[0.15em] text-stone hover:text-oxblood transition-colors">View All</Link>
           </div>
           <div className="divide-y divide-hairline">
-            {recentOrders.map(order => (
-              <div key={order.id} className="p-4 flex items-center justify-between hover:bg-parchment/50 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div>
-                    <p className="text-sm font-medium">{order.orderNumber}</p>
-                    <p className="text-xs text-stone">{order.customer.name} · {order.customer.city}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium tabular-nums">Rs. {order.total.toLocaleString()}</p>
-                  <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 ${
-                    order.status === 'pending' ? 'bg-brass/10 text-brass' :
-                    order.status === 'confirmed' ? 'bg-sage/10 text-sage' :
-                    order.status === 'shipped' ? 'bg-oxblood/10 text-oxblood' :
-                    order.status === 'delivered' ? 'bg-sage/10 text-sage' :
-                    'bg-stone/10 text-stone'
-                  }`}>
-                    {order.status}
-                  </span>
-                </div>
-              </div>
-            ))}
+            {recentOrders.length === 0 ? (
+              <div className="p-6 text-center text-sm text-stone">No orders yet</div>
+            ) : (
+              recentOrders.map(order => {
+                const unseen = isOrderUnseen(order);
+                return (
+                  <Link
+                    key={order.id}
+                    to={`/admin/orders?order=${encodeURIComponent(order.id)}`}
+                    className={`p-4 flex items-center justify-between transition-colors ${
+                      unseen ? 'bg-oxblood/[0.04] hover:bg-oxblood/[0.08]' : 'hover:bg-parchment/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {unseen && <span className="w-2 h-2 rounded-full bg-oxblood shrink-0" aria-hidden="true" />}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-medium">{order.orderNumber}</p>
+                          {unseen && (
+                            <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 bg-oxblood text-ivory font-medium">
+                              New
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-stone">{order.customer.name} · {order.customer.city}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-medium tabular-nums">Rs. {order.total.toLocaleString()}</p>
+                      <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 ${
+                        order.status === 'pending' ? 'bg-brass/10 text-brass' :
+                        order.status === 'confirmed' ? 'bg-sage/10 text-sage' :
+                        order.status === 'shipped' ? 'bg-oxblood/10 text-oxblood' :
+                        order.status === 'delivered' ? 'bg-sage/10 text-sage' :
+                        'bg-stone/10 text-stone'
+                      }`}>
+                        {order.status}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })
+            )}
           </div>
         </div>
 

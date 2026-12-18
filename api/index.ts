@@ -65,6 +65,7 @@ export interface OrderData {
   };
   notes?: string;
   paymentScreenshot?: string;
+  seenAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -718,6 +719,7 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
       "shippingAddress" JSONB NOT NULL,
       "notes" TEXT,
       "paymentScreenshot" TEXT,
+      "seenAt" TIMESTAMP(3),
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "Order_pkey" PRIMARY KEY ("id"),
@@ -728,6 +730,18 @@ async function ensurePrismaSchemaAndSeed(prisma: PrismaClient): Promise<void> {
     CREATE UNIQUE INDEX IF NOT EXISTS "Order_orderNumber_key" ON "Order"("orderNumber");
   `);
   await prisma.$executeRawUnsafe(`ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "paymentScreenshot" TEXT;`);
+  await prisma.$executeRawUnsafe(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'Order' AND column_name = 'seenAt'
+      ) THEN
+        ALTER TABLE "Order" ADD COLUMN "seenAt" TIMESTAMP(3);
+        UPDATE "Order" SET "seenAt" = "updatedAt" WHERE "status" <> 'pending';
+      END IF;
+    END $$;
+  `);
 
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "SiteContent" (
@@ -848,6 +862,7 @@ function mapPrismaOrder(row: any): OrderData {
     shippingAddress: row.shippingAddress as OrderData['shippingAddress'],
     notes: row.notes ?? undefined,
     paymentScreenshot: row.paymentScreenshot ?? undefined,
+    seenAt: row.seenAt instanceof Date ? row.seenAt.toISOString() : row.seenAt ? String(row.seenAt) : null,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : String(row.updatedAt),
   };
@@ -1149,6 +1164,7 @@ export const db = {
             shippingAddress: orderInput.shippingAddress as any,
             notes: orderInput.notes || null,
             paymentScreenshot: orderInput.paymentScreenshot || null,
+            seenAt: null,
           },
           include: { customer: true },
         });
@@ -1208,6 +1224,7 @@ export const db = {
       shippingAddress: orderInput.shippingAddress,
       notes: orderInput.notes,
       paymentScreenshot: orderInput.paymentScreenshot || undefined,
+      seenAt: null,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -1220,7 +1237,8 @@ export const db = {
   async updateOrderStatus(
     orderId: string,
     status?: OrderData['status'],
-    paymentStatus?: OrderData['paymentStatus']
+    paymentStatus?: OrderData['paymentStatus'],
+    seen?: boolean
   ): Promise<OrderData | null> {
     const prisma = getPrisma();
     if (prisma) {
@@ -1231,11 +1249,14 @@ export const db = {
         const nextPaymentStatus =
           paymentStatus ??
           (status === 'delivered' && existing.paymentStatus === 'unpaid' ? 'paid' : undefined);
+        const shouldMarkSeen = Boolean(seen || status || paymentStatus);
+        const nextSeenAt = shouldMarkSeen && !existing.seenAt ? new Date() : undefined;
         const updated = await prisma.order.update({
           where: { id: orderId },
           data: {
             ...(status ? { status } : {}),
             ...(nextPaymentStatus ? { paymentStatus: nextPaymentStatus } : {}),
+            ...(nextSeenAt ? { seenAt: nextSeenAt } : {}),
           },
           include: { customer: true },
         });
@@ -1256,9 +1277,55 @@ export const db = {
     } else if (status === 'delivered' && local.orders[idx].paymentStatus === 'unpaid') {
       local.orders[idx].paymentStatus = 'paid';
     }
-    local.orders[idx].updatedAt = new Date().toISOString();
+    const nowIso = new Date().toISOString();
+    if ((seen || status || paymentStatus) && !local.orders[idx].seenAt) {
+      local.orders[idx].seenAt = nowIso;
+    }
+    local.orders[idx].updatedAt = nowIso;
     writeLocalDb(local);
     return local.orders[idx];
+  },
+
+  async markOrdersSeen(orderIds?: string[]): Promise<OrderData[]> {
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const ids = Array.isArray(orderIds) ? orderIds.filter(Boolean) : [];
+    const prisma = getPrisma();
+    if (prisma) {
+      try {
+        await ensurePrismaSchemaAndSeed(prisma);
+        await prisma.order.updateMany({
+          where: {
+            ...(ids.length > 0 ? { id: { in: ids } } : {}),
+            seenAt: null,
+          },
+          data: { seenAt: now },
+        });
+        const rows = await prisma.order.findMany({
+          include: { customer: true },
+          orderBy: { createdAt: 'desc' },
+        });
+        return rows.map(mapPrismaOrder);
+      } catch (err) {
+        console.warn('Prisma markOrdersSeen failed, falling back to local DB:', err);
+      }
+    }
+
+    const local = readLocalDb();
+    const targetSet = ids.length > 0 ? new Set(ids) : null;
+    let changed = false;
+    local.orders = local.orders.map(order => {
+      const shouldMark = targetSet ? targetSet.has(order.id) : !order.seenAt;
+      if (shouldMark && !order.seenAt) {
+        changed = true;
+        return { ...order, seenAt: nowIso };
+      }
+      return order;
+    });
+    if (changed) {
+      writeLocalDb(local);
+    }
+    return local.orders;
   },
 
   async deleteOrder(orderId: string): Promise<boolean> {
@@ -2093,6 +2160,17 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return sendJson(res, 201, result);
     }
 
+    if (pathname === '/api/orders/mark-seen' && method === 'POST') {
+      const admin = getAuthenticatedAdmin(req);
+      if (!admin) {
+        return sendJson(res, 401, { error: 'Unauthorized: Admin login required.' });
+      }
+      const body = await parseJsonBody(req);
+      const orderIds = Array.isArray(body?.orderIds) ? body.orderIds : undefined;
+      const orders = await db.markOrdersSeen(orderIds);
+      return sendJson(res, 200, { orders });
+    }
+
     const orderMatch = pathname.match(/^\/api\/orders\/([^/]+)$/);
     if (orderMatch) {
       const admin = getAuthenticatedAdmin(req);
@@ -2108,10 +2186,11 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         const nextStatus = body.status && validStatuses.includes(body.status) ? body.status : undefined;
         const nextPaymentStatus =
           body.paymentStatus && validPaymentStatuses.includes(body.paymentStatus) ? body.paymentStatus : undefined;
-        if (!nextStatus && !nextPaymentStatus) {
-          return sendJson(res, 400, { error: 'Please specify a valid status or paymentStatus.' });
+        const seen = body.seen === true;
+        if (!nextStatus && !nextPaymentStatus && !seen) {
+          return sendJson(res, 400, { error: 'Please specify a valid status, paymentStatus, or seen flag.' });
         }
-        const updated = await db.updateOrderStatus(orderId, nextStatus, nextPaymentStatus);
+        const updated = await db.updateOrderStatus(orderId, nextStatus, nextPaymentStatus, seen);
         if (!updated) {
           return sendJson(res, 404, { error: 'Order not found.' });
         }

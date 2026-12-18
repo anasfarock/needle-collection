@@ -1,8 +1,9 @@
 import { useState, useEffect, useId, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   useStore,
   Order,
+  isOrderUnseen,
   formatPaymentMethod,
   getPaymentStatusMeta,
   getWhatsAppUrl,
@@ -22,6 +23,9 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Building2,
+  Check,
+  CheckCheck,
+  RefreshCw,
 } from 'lucide-react';
 
 const ORDER_STATUS_OPTIONS: { value: Order['status']; label: string }[] = [
@@ -34,10 +38,22 @@ const ORDER_STATUS_OPTIONS: { value: Order['status']; label: string }[] = [
 ];
 
 export function AdminOrders() {
-  const { orders, updateOrderStatus, deleteOrder } = useStore();
+  const {
+    orders,
+    unseenOrderCount,
+    ordersSyncedAt,
+    orderSyncing,
+    updateOrderStatus,
+    markOrderSeen,
+    markAllOrdersSeen,
+    refreshOrders,
+    deleteOrder,
+  } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterPayment, setFilterPayment] = useState<string>('all');
+  const [onlyUnseen, setOnlyUnseen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -45,6 +61,24 @@ export function AdminOrders() {
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
   const deleteHeadingId = useId();
   const deleteDescId = useId();
+
+  const openOrderDetails = (orderId: string) => {
+    setSelectedOrderId(orderId);
+    markOrderSeen(orderId);
+  };
+
+  useEffect(() => {
+    const orderParam = searchParams.get('order');
+    if (!orderParam) return;
+    const match = orders.find(o => o.id === orderParam);
+    if (match) {
+      setSelectedOrderId(match.id);
+      markOrderSeen(match.id);
+      const next = new URLSearchParams(searchParams);
+      next.delete('order');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, orders, markOrderSeen, setSearchParams]);
 
   useEffect(() => {
     const dialog = confirmDialogRef.current;
@@ -152,6 +186,7 @@ export function AdminOrders() {
     ) {
       return false;
     }
+    if (onlyUnseen && !isOrderUnseen(o)) return false;
     if (filterStatus !== 'all' && o.status !== filterStatus) return false;
     if (filterPayment !== 'all' && o.paymentStatus !== filterPayment) return false;
     return true;
@@ -170,15 +205,50 @@ export function AdminOrders() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="font-display text-3xl mb-1">Orders</h1>
-          <p className="text-sm text-stone">{orders.length} total orders</p>
+          <div className="flex flex-wrap items-center gap-3 mb-1">
+            <h1 className="font-display text-3xl">Orders</h1>
+            {unseenOrderCount > 0 && (
+              <span className="px-2.5 py-0.5 text-[11px] uppercase tracking-[0.14em] font-medium bg-oxblood text-ivory tabular-nums">
+                {unseenOrderCount} unseen
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-stone">
+            {orders.length} total orders
+            {ordersSyncedAt && (
+              <span className="ml-2 text-xs text-stone/80">
+                · Live synced {new Date(ordersSyncedAt).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' })}
+              </span>
+            )}
+          </p>
         </div>
-        <Link
-          to="/admin/content?tab=payment"
-          className="inline-flex items-center gap-2 border border-hairline bg-ivory px-4 py-2.5 text-[11px] uppercase tracking-[0.15em] text-ink hover:border-oxblood hover:text-oxblood transition-colors"
-        >
-          <Building2 size={14} /> Edit Bank Payment Details
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {unseenOrderCount > 0 && (
+            <button
+              type="button"
+              onClick={() => markAllOrdersSeen()}
+              className="inline-flex items-center gap-2 bg-oxblood text-ivory px-4 py-2.5 text-[11px] uppercase tracking-[0.15em] font-medium hover:bg-ink transition-colors"
+            >
+              <CheckCheck size={14} aria-hidden="true" /> Mark All Seen
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => refreshOrders(true)}
+            disabled={orderSyncing}
+            className="inline-flex items-center gap-2 border border-hairline bg-ivory px-3.5 py-2.5 text-[11px] uppercase tracking-[0.15em] text-ink hover:border-oxblood hover:text-oxblood transition-colors disabled:opacity-60"
+            title="Check for new orders now"
+          >
+            <RefreshCw size={13} className={orderSyncing ? 'animate-spin' : ''} aria-hidden="true" />
+            {orderSyncing ? 'Syncing' : 'Refresh'}
+          </button>
+          <Link
+            to="/admin/content?tab=payment"
+            className="inline-flex items-center gap-2 border border-hairline bg-ivory px-4 py-2.5 text-[11px] uppercase tracking-[0.15em] text-ink hover:border-oxblood hover:text-oxblood transition-colors"
+          >
+            <Building2 size={14} /> Edit Bank Payment Details
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
@@ -193,6 +263,25 @@ export function AdminOrders() {
             className="w-full pl-10 pr-4 py-2.5 border border-hairline text-sm outline-none focus:border-oxblood transition-colors"
           />
         </div>
+        <button
+          type="button"
+          aria-pressed={onlyUnseen}
+          onClick={() => setOnlyUnseen(prev => !prev)}
+          className={`px-4 py-2.5 border text-xs uppercase tracking-[0.14em] font-medium transition-colors inline-flex items-center gap-2 ${
+            onlyUnseen
+              ? 'border-oxblood bg-oxblood text-ivory'
+              : 'border-hairline bg-ivory text-ink hover:border-oxblood'
+          }`}
+        >
+          <span>Unseen</span>
+          <span
+            className={`px-1.5 py-0.5 text-[10px] tabular-nums ${
+              onlyUnseen ? 'bg-ivory text-oxblood' : 'bg-parchment text-stone'
+            }`}
+          >
+            {unseenOrderCount}
+          </span>
+        </button>
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="border border-hairline px-4 py-2.5 text-sm outline-none bg-transparent">
           <option value="all">All Status</option>
           <option value="pending">Pending</option>
@@ -228,10 +317,31 @@ export function AdminOrders() {
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline">
-            {filtered.map(order => (
-              <tr key={order.id} className="hover:bg-parchment/30 transition-colors">
+            {filtered.map(order => {
+              const unseen = isOrderUnseen(order);
+              return (
+              <tr
+                key={order.id}
+                className={`transition-colors ${
+                  unseen ? 'bg-oxblood/[0.04] hover:bg-oxblood/[0.08]' : 'hover:bg-parchment/30'
+                }`}
+              >
                 <td className="py-3 px-4">
-                  <p className="text-sm font-medium">{order.orderNumber}</p>
+                  <div className="flex items-center gap-2">
+                    {unseen && (
+                      <span
+                        className="w-2 h-2 rounded-full bg-oxblood shrink-0"
+                        title="Unseen order"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <p className="text-sm font-medium">{order.orderNumber}</p>
+                    {unseen && (
+                      <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 bg-oxblood text-ivory font-medium">
+                        New
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-stone">{order.items.length} items</p>
                 </td>
                 <td className="py-3 px-4">
@@ -255,7 +365,7 @@ export function AdminOrders() {
                     {order.paymentScreenshot && (
                       <button
                         type="button"
-                        onClick={() => setSelectedOrderId(order.id)}
+                        onClick={() => openOrderDetails(order.id)}
                         className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-oxblood hover:underline"
                         title="View payment screenshot"
                       >
@@ -287,19 +397,30 @@ export function AdminOrders() {
                   </div>
                 </td>
                 <td className="py-3 px-4">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1.5">
                     {order.paymentStatus === 'pending_verification' && (
                       <button
                         type="button"
-                        onClick={() => setSelectedOrderId(order.id)}
+                        onClick={() => openOrderDetails(order.id)}
                         className="px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-medium bg-brass/15 text-brass border border-brass/30 hover:bg-brass/25 transition-colors"
                       >
                         Verify Proof
                       </button>
                     )}
+                    {unseen && (
+                      <button
+                        type="button"
+                        onClick={() => markOrderSeen(order.id)}
+                        className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] p-2 hover:bg-sage/15 text-oxblood hover:text-sage transition-colors"
+                        title="Mark order as seen"
+                        aria-label={`Mark order ${order.orderNumber} as seen`}
+                      >
+                        <Check size={15} aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => setSelectedOrderId(order.id)}
+                      onClick={() => openOrderDetails(order.id)}
                       className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] p-2 hover:bg-parchment transition-colors"
                       title="View order details"
                       aria-label={`View order ${order.orderNumber}`}
@@ -318,11 +439,25 @@ export function AdminOrders() {
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
             {filtered.length === 0 && (
               <tr>
                 <td colSpan={7} className="py-10 px-4 text-center text-sm text-stone">
-                  No orders found.
+                  {onlyUnseen ? (
+                    <div className="space-y-3">
+                      <p>No unseen orders remaining.</p>
+                      <button
+                        type="button"
+                        onClick={() => setOnlyUnseen(false)}
+                        className="text-xs uppercase tracking-[0.15em] text-oxblood underline"
+                      >
+                        Show all orders
+                      </button>
+                    </div>
+                  ) : (
+                    'No orders found.'
+                  )}
                 </td>
               </tr>
             )}

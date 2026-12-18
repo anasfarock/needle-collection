@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react';
 
 // Types
 export interface Product {
@@ -53,8 +53,13 @@ export interface Order {
   };
   notes?: string;
   paymentScreenshot?: string;
+  seenAt?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export function isOrderUnseen(order: Order): boolean {
+  return order.seenAt ? false : order.seenAt === null || order.status === 'pending';
 }
 
 export interface Customer {
@@ -518,6 +523,7 @@ const CUSTOMERS_CACHE_KEY = 'nc_customers_cache_v3';
 const CONTENT_CACHE_KEY = 'nc_content_cache_v4';
 const CART_STORAGE_KEY = 'nc_cart';
 const WISHLIST_STORAGE_KEY = 'nc_wishlist';
+const ORDER_SOUND_STORAGE_KEY = 'nc_admin_order_sound';
 
 // Context
 interface StoreContextType {
@@ -531,6 +537,13 @@ interface StoreContextType {
   authLoading: boolean;
   dataLoading: boolean;
   adminUser: AdminProfile | null;
+  unseenOrders: Order[];
+  unseenOrderCount: number;
+  newOrderAlerts: Order[];
+  ordersSyncedAt: string | null;
+  orderSyncing: boolean;
+  orderSoundEnabled: boolean;
+  setOrderSoundEnabled: (enabled: boolean) => void;
   setIsAdmin: (v: boolean) => void;
   loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => void;
@@ -542,6 +555,10 @@ interface StoreContextType {
   toggleWishlist: (productId: string) => void;
   addOrder: (order: Order) => Promise<Order>;
   updateOrderStatus: (orderId: string, status?: Order['status'], paymentStatus?: Order['paymentStatus']) => Promise<void>;
+  markOrderSeen: (orderId: string) => Promise<void>;
+  markAllOrdersSeen: () => Promise<void>;
+  dismissOrderAlert: (orderId: string) => void;
+  refreshOrders: (force?: boolean) => Promise<void>;
   deleteOrder: (orderId: string) => Promise<{ ok: boolean; error?: string }>;
   addProduct: (product: Omit<Product, 'id'> & { id?: string }) => Promise<Product>;
   updateProduct: (id: string, updates: Partial<Product>) => Promise<void>;
@@ -597,6 +614,46 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdminState] = useState<boolean>(false);
   const [adminUser, setAdminUser] = useState<AdminProfile | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [newOrderAlerts, setNewOrderAlerts] = useState<Order[]>([]);
+  const [ordersSyncedAt, setOrdersSyncedAt] = useState<string | null>(null);
+  const [orderSyncing, setOrderSyncing] = useState<boolean>(false);
+  const [orderSoundEnabled, setOrderSoundEnabledState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ORDER_SOUND_STORAGE_KEY) !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const hasHydratedOrdersRef = useRef<boolean>(false);
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
+  const lastOrderSyncMsRef = useRef<number>(0);
+
+  const setOrderSoundEnabled = useCallback((enabled: boolean) => {
+    setOrderSoundEnabledState(enabled);
+    try {
+      localStorage.setItem(ORDER_SOUND_STORAGE_KEY, enabled ? 'on' : 'off');
+    } catch { }
+  }, []);
+
+  const syncOrderFeed = useCallback((incoming: Order[]) => {
+    if (!hasHydratedOrdersRef.current) {
+      hasHydratedOrdersRef.current = true;
+      knownOrderIdsRef.current = new Set(incoming.map(o => o.id));
+    } else {
+      const known = knownOrderIdsRef.current;
+      const arrived = incoming.filter(o => !known.has(o.id) && isOrderUnseen(o));
+      knownOrderIdsRef.current = new Set(incoming.map(o => o.id));
+      if (arrived.length > 0) {
+        setNewOrderAlerts(prev => {
+          const existingIds = new Set(prev.map(a => a.id));
+          const fresh = arrived.filter(o => !existingIds.has(o.id));
+          return [...fresh, ...prev].slice(0, 5);
+        });
+      }
+    }
+    setOrders(incoming);
+    setOrdersSyncedAt(new Date().toISOString());
+  }, []);
 
   useEffect(() => {
     try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(products)); } catch { }
@@ -639,7 +696,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const { isJson, data } = await safeParseJsonResponse(res);
           if (res.ok && isJson && data) {
             if (Array.isArray(data.products)) setProducts(data.products);
-            if (Array.isArray(data.orders)) setOrders(data.orders);
+            if (Array.isArray(data.orders)) syncOrderFeed(data.orders);
             if (Array.isArray(data.customers)) setCustomers(data.customers);
             if (data.content) setSiteContent(normalizeSiteContent(data.content));
           }
@@ -651,7 +708,68 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       setDataLoading(false);
     }
-  }, []);
+  }, [syncOrderFeed]);
+
+  const refreshOrders = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastOrderSyncMsRef.current < 2000) return;
+    lastOrderSyncMsRef.current = now;
+    setOrderSyncing(true);
+    try {
+      const res = await fetch('/api/orders', { signal: AbortSignal.timeout(8_000) });
+      const { isJson, data } = await safeParseJsonResponse(res);
+      if (res.ok && isJson && Array.isArray(data?.orders)) {
+        const incoming: Order[] = data.orders;
+        const prevCount = knownOrderIdsRef.current.size;
+        const hasNewIds = incoming.some(o => !knownOrderIdsRef.current.has(o.id));
+        syncOrderFeed(incoming);
+
+        if (hasNewIds || incoming.length !== prevCount) {
+          fetch('/api/customers', { signal: AbortSignal.timeout(8_000) })
+            .then(async cRes => {
+              const parsed = await safeParseJsonResponse(cRes);
+              if (cRes.ok && parsed.isJson && Array.isArray(parsed.data?.customers)) {
+                setCustomers(parsed.data.customers);
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore transient polling failures
+    } finally {
+      setOrderSyncing(false);
+    }
+  }, [syncOrderFeed]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setNewOrderAlerts([]);
+      return;
+    }
+
+    refreshOrders(true);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshOrders();
+      }
+    }, 10_000);
+
+    const handleVisibleOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        refreshOrders();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibleOrFocus);
+    window.addEventListener('focus', handleVisibleOrFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibleOrFocus);
+      window.removeEventListener('focus', handleVisibleOrFocus);
+    };
+  }, [isAdmin, refreshOrders]);
 
   useEffect(() => {
     refreshData();
@@ -877,6 +995,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
       if (res.ok && isJson && data?.order) {
+        knownOrderIdsRef.current.add(data.order.id);
         setOrders(prev => [data.order, ...prev]);
         if (data.customer) {
           setCustomers(prev => {
@@ -895,11 +1014,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       console.warn('Order API fallback to local state:', err);
     }
-    setOrders(prev => [order, ...prev]);
-    return order;
+    const localOrder: Order = { ...order, seenAt: order.seenAt ?? null };
+    knownOrderIdsRef.current.add(localOrder.id);
+    setOrders(prev => [localOrder, ...prev]);
+    return localOrder;
   }, [refreshData]);
 
   const updateOrderStatus = useCallback(async (orderId: string, status?: Order['status'], paymentStatus?: Order['paymentStatus']) => {
+    const nowIso = new Date().toISOString();
+    setNewOrderAlerts(prev => prev.filter(o => o.id !== orderId));
     setOrders(prev => prev.map(o => o.id === orderId ? {
       ...o,
       ...(status ? { status } : {}),
@@ -908,7 +1031,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : status === 'delivered' && o.paymentStatus === 'unpaid'
           ? { paymentStatus: 'paid' }
           : {}),
-      updatedAt: new Date().toISOString(),
+      seenAt: o.seenAt || nowIso,
+      updatedAt: nowIso,
     } : o));
 
     try {
@@ -926,6 +1050,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const markOrderSeen = useCallback(async (orderId: string) => {
+    const nowIso = new Date().toISOString();
+    setNewOrderAlerts(prev => prev.filter(o => o.id !== orderId));
+    setOrders(prev => prev.map(o => (o.id === orderId && !o.seenAt ? { ...o, seenAt: nowIso } : o)));
+
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ seen: true }),
+      });
+      const { isJson, data } = await safeParseJsonResponse(res);
+      if (res.ok && isJson && data?.order) {
+        setOrders(prev => prev.map(o => o.id === orderId ? data.order : o));
+      }
+    } catch (err) {
+      console.warn('Failed to mark order as seen:', err);
+    }
+  }, []);
+
+  const markAllOrdersSeen = useCallback(async () => {
+    const nowIso = new Date().toISOString();
+    setNewOrderAlerts([]);
+    setOrders(prev => prev.map(o => (isOrderUnseen(o) ? { ...o, seenAt: o.seenAt || nowIso } : o)));
+
+    try {
+      const res = await fetch('/api/orders/mark-seen', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({}),
+      });
+      const { isJson, data } = await safeParseJsonResponse(res);
+      if (res.ok && isJson && Array.isArray(data?.orders)) {
+        setOrders(data.orders);
+      }
+    } catch (err) {
+      console.warn('Failed to mark all orders as seen:', err);
+    }
+  }, []);
+
+  const dismissOrderAlert = useCallback((orderId: string) => {
+    setNewOrderAlerts(prev => prev.filter(o => o.id !== orderId));
+  }, []);
+
   const deleteOrder = useCallback(async (orderId: string): Promise<{ ok: boolean; error?: string }> => {
     try {
       const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
@@ -936,6 +1104,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (isJson && !res.ok) {
         return { ok: false, error: data?.error || 'Failed to delete order.' };
       }
+      knownOrderIdsRef.current.delete(orderId);
+      setNewOrderAlerts(prev => prev.filter(o => o.id !== orderId));
       setOrders(prev => prev.filter(o => o.id !== orderId));
       if (res.ok && isJson) {
         refreshData();
@@ -943,6 +1113,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     } catch (err) {
       console.warn('Failed to delete order via API, falling back to local state:', err);
+      knownOrderIdsRef.current.delete(orderId);
+      setNewOrderAlerts(prev => prev.filter(o => o.id !== orderId));
       setOrders(prev => prev.filter(o => o.id !== orderId));
       return { ok: true };
     }
@@ -1043,13 +1215,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [orders, customers]);
 
+  const unseenOrders = useMemo(() => orders.filter(isOrderUnseen), [orders]);
+  const unseenOrderCount = unseenOrders.length;
+
   return (
     <StoreContext.Provider value={{
       products, orders, customers, siteContent, cart, wishlist,
       isAdmin, authLoading, dataLoading, adminUser,
+      unseenOrders, unseenOrderCount, newOrderAlerts, ordersSyncedAt, orderSyncing,
+      orderSoundEnabled, setOrderSoundEnabled,
       setIsAdmin, loginAdmin, logoutAdmin, updateAdminProfile,
       addToCart, removeFromCart, updateCartQuantity, clearCart, toggleWishlist,
-      addOrder, updateOrderStatus, deleteOrder, addProduct, updateProduct, deleteProduct,
+      addOrder, updateOrderStatus, markOrderSeen, markAllOrdersSeen, dismissOrderAlert, refreshOrders, deleteOrder,
+      addProduct, updateProduct, deleteProduct,
       updateSiteContent, refreshData, getStats,
     }}>
       {children}
