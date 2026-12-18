@@ -300,7 +300,7 @@ const initialSiteContent: SiteContent = {
       category: 'Sizing, Fabrics & Tailoring',
       question: 'How do I pick the right Kurta or Shalwar Kameez size?',
       answer:
-        'Measure a well-fitting kurta you already own across the chest (1 inch below the armhole) and compare it to our garment measurements table. Our cuts carry balanced Pakistani menswear ease across S through XXL.',
+        'Lay a well-fitting kurta flat and measure straight across 1 inch below the armhole (without doubling), then compare it to our garment measurements table. Our Kurta and Shalwar Kameez cuts run from XS through XL.',
       linkLabel: 'Open Size Guide',
       linkUrl: '/size-guide',
     },
@@ -323,7 +323,7 @@ const initialSiteContent: SiteContent = {
       category: 'Sizing, Fabrics & Tailoring',
       question: 'How many meters come in an Unstitched fabric suit?',
       answer:
-        'Double-width (56-inch arz) unstitched suits include 4.5 meters, while traditional single-width (36-inch arz) fabrics such as fine cotton and boski include 7 meters — enough for any size through XXL.',
+        'Double-width (56-inch arz) unstitched suits include 4.5 meters, while traditional single-width (36-inch arz) fabrics such as fine cotton and boski include 7 meters — enough for any size across XS through XL.',
     },
     {
       id: 'faq-8',

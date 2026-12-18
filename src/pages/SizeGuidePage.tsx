@@ -27,21 +27,22 @@ const SIZE_SPECS: Record<CategoryKey, CategorySpec> = {
     label: 'Kurta & Shalwar Kameez',
     caption: 'Garment measurements for Men Kurtas and Shalwar Kameez suits',
     description:
-      'Measurements reflect finished garment dimensions tailored with classic Pakistani ease. For a relaxed everyday drape, stay true to size; choose one size up if you prefer extra room across the chest.',
+      'Measurements reflect finished flat-lay garment dimensions tailored with classic Pakistani ease across XS through XL. Chest and Bottom Width (Ghera) are measured straight across when laid flat (not doubled); stay true to size for a balanced everyday drape.',
     columns: [
+      { key: 'length', label: 'Length', isNumeric: true },
       { key: 'chest', label: 'Chest', isNumeric: true },
-      { key: 'shoulder', label: 'Shoulder', isNumeric: true },
-      { key: 'sleeve', label: 'Sleeve Length', isNumeric: true },
-      { key: 'kurtaLength', label: 'Kurta / Kameez Length', isNumeric: true },
-      { key: 'collar', label: 'Collar / Neck', isNumeric: true },
+      { key: 'ghera', label: 'Bottom Width (Ghera)', isNumeric: true },
+      { key: 'shoulder', label: 'Shoulder (Teera)', isNumeric: true },
+      { key: 'sleeve', label: 'Sleeve (Bazzu)', isNumeric: true },
+      { key: 'collar', label: 'Collar', isNumeric: true },
       { key: 'shalwarLength', label: 'Shalwar Length', isNumeric: true },
     ],
     rows: [
-      { size: 'S', valuesInches: [40, 17.5, 24, 38.5, 15, 39] },
-      { size: 'M', valuesInches: [42, 18.25, 24.5, 39.5, 15.5, 40] },
-      { size: 'L', valuesInches: [44, 19, 25, 41, 16, 41] },
-      { size: 'XL', valuesInches: [46, 19.75, 25.5, 42, 16.5, 42] },
-      { size: 'XXL', valuesInches: [48.5, 20.5, 26, 43, 17.25, 43] },
+      { size: 'XS', valuesInches: [38, 21, 22, 16.5, 23, 15, 38] },
+      { size: 'S', valuesInches: [39, 22, 23, 16.5, 23.5, 15.5, 39] },
+      { size: 'M', valuesInches: [40, 23, 24, 17.5, 24.5, 16.5, 40] },
+      { size: 'L', valuesInches: [41, 24.5, 26, 19.5, 25.5, 17.5, 41] },
+      { size: 'XL', valuesInches: [42, 26.5, 28, 20.5, 26.5, 18.5, 42] },
     ],
   },
   waistcoat: {
@@ -89,7 +90,7 @@ const SIZE_SPECS: Record<CategoryKey, CategorySpec> = {
     label: 'Unstitched Fabric Cuts',
     caption: 'Fabric cutting lengths provided for Unstitched Menswear fabrics',
     description:
-      'All Needle Collection unstitched cuts include generous tailoring allowance suitable for standard and tall builds up to XXL.',
+      'All Needle Collection unstitched cuts include generous tailoring allowance suitable for standard and tall builds across XS through XL.',
     columns: [
       { key: 'cutting', label: 'Total Fabric Length', isNumeric: false },
       { key: 'width', label: 'Arz (Fabric Width)', isNumeric: false },
@@ -98,7 +99,7 @@ const SIZE_SPECS: Record<CategoryKey, CategorySpec> = {
     rows: [
       {
         size: 'Shalwar Kameez (Double Width)',
-        valuesInches: ['4.5 Meters (4.9 Yards)', '56 Inches (Bara Arz)', 'Fits sizes S through XXL comfortably'],
+        valuesInches: ['4.5 Meters (4.9 Yards)', '56 Inches (Bara Arz)', 'Fits sizes XS through XL comfortably'],
       },
       {
         size: 'Kurta Only Cut',
@@ -203,7 +204,7 @@ export function SizeGuidePage() {
               <tr className="border-b border-hairline">
                 <th
                   scope="col"
-                  className="text-left text-[11px] uppercase tracking-[0.16em] font-medium text-stone py-4 px-5"
+                  className="text-left text-[11px] uppercase tracking-[0.16em] font-medium text-stone py-4 px-4 lg:px-5 border-r border-hairline/50"
                 >
                   {activeCategory === 'unstitched' ? 'Cut Type' : 'Size'}
                 </th>
@@ -211,7 +212,7 @@ export function SizeGuidePage() {
                   <th
                     key={col.key}
                     scope="col"
-                    className="text-left text-[11px] uppercase tracking-[0.16em] font-medium text-stone py-4 px-5"
+                    className="text-left text-[11px] uppercase tracking-[0.16em] font-medium text-stone py-4 px-4 lg:px-5"
                   >
                     {col.label}
                   </th>
@@ -223,7 +224,9 @@ export function SizeGuidePage() {
                 <tr key={row.size} className="hover:bg-parchment/40 transition-colors">
                   <th
                     scope="row"
-                    className="text-left py-4 px-5 font-medium text-ink text-sm lg:text-base border-r border-hairline/50"
+                    className={`text-left py-4 px-4 lg:px-5 font-medium text-ink text-sm lg:text-base border-r border-hairline/50 ${
+                      activeCategory !== 'unstitched' ? 'whitespace-nowrap' : ''
+                    }`}
                   >
                     {row.size}
                   </th>
@@ -231,7 +234,9 @@ export function SizeGuidePage() {
                     <td
                       key={spec.columns[idx].key}
                       data-label={spec.columns[idx].label}
-                      className="py-4 px-5 text-sm text-ink tabular-nums"
+                      className={`py-4 px-4 lg:px-5 text-sm text-ink tabular-nums ${
+                        spec.columns[idx].isNumeric ? 'whitespace-nowrap' : ''
+                      }`}
                     >
                       {formatMeasurement(val, unit)}
                     </td>
@@ -255,22 +260,22 @@ export function SizeGuidePage() {
             {
               step: '01',
               title: 'Chest (Armpit to Armpit)',
-              desc: 'Lay your best-fitting kurta flat and measure 1 inch below the armhole straight across, then double the figure for full chest circumference.',
+              desc: 'Lay your best-fitting kurta flat and measure 1 inch below the armhole straight across from seam to seam. Use that flat width directly for Kurta & Shalwar Kameez, or double it for Waistcoats & Sherwanis.',
             },
             {
               step: '02',
-              title: 'Shoulder Width',
+              title: 'Shoulder (Teera)',
               desc: 'Measure across the upper back from the outer edge of the left shoulder seam straight to the outer edge of the right shoulder seam.',
             },
             {
               step: '03',
-              title: 'Sleeve Length',
+              title: 'Sleeve (Bazzu)',
               desc: 'Start at the top outer shoulder seam and run the tape down along a gently relaxed arm to the edge of the cuff.',
             },
             {
               step: '04',
-              title: 'Kurta & Kameez Length',
-              desc: 'Measure vertically down the front or back from the highest point of the shoulder next to the collar down to the hem.',
+              title: 'Length & Ghera',
+              desc: 'Measure vertically from the highest shoulder point next to the collar down to the hem for Length, and straight across the bottom hem for Bottom Width (Ghera).',
             },
           ].map(guide => (
             <div key={guide.step} className="bg-parchment border border-hairline p-6 lg:p-7">

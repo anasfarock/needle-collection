@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStore, Product } from '../../data/store';
 import { Plus, Search, Edit2, Trash2, ExternalLink, X, Upload, Image as ImageIcon } from 'lucide-react';
 
-const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Unstitched'];
+const AVAILABLE_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'Unstitched'];
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1614252369475-531eba8c5eb1?w=600&h=800&fit=crop';
 
@@ -91,7 +91,7 @@ export function AdminProducts() {
     isNew: true,
     isSale: false,
     images: [] as string[],
-    sizes: ['S', 'M', 'L', 'XL'] as string[],
+    sizes: ['XS', 'S', 'M', 'L', 'XL'] as string[],
     disableSizes: false,
     colors: [{ name: 'White', hex: '#FFFFFF' }, { name: 'Navy', hex: '#1B2A4A' }] as { name: string; hex: string }[],
   });
@@ -123,7 +123,7 @@ export function AdminProducts() {
       isNew: true,
       isSale: false,
       images: [],
-      sizes: ['S', 'M', 'L', 'XL'],
+      sizes: ['XS', 'S', 'M', 'L', 'XL'],
       disableSizes: false,
       colors: [{ name: 'White', hex: '#FFFFFF' }, { name: 'Navy', hex: '#1B2A4A' }],
     });
@@ -160,7 +160,7 @@ export function AdminProducts() {
 
   const handleCategoryChange = (category: string) => {
     const defaultSub = dynamicSubcategories[0] || 'Kurta';
-    const defaultSizes = ['S', 'M', 'L', 'XL', 'XXL'];
+    const defaultSizes = ['XS', 'S', 'M', 'L', 'XL'];
     setForm(prev => ({
       ...prev,
       category,
@@ -204,7 +204,7 @@ export function AdminProducts() {
     setForm(prev => ({
       ...prev,
       disableSizes: disabled,
-      sizes: !disabled && prev.sizes.length === 0 ? ['S', 'M', 'L', 'XL'] : prev.sizes,
+      sizes: !disabled && prev.sizes.length === 0 ? ['XS', 'S', 'M', 'L', 'XL'] : prev.sizes,
     }));
   };
 
